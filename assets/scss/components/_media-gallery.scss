@@ -74,6 +74,18 @@
     // (CSS gap does not apply across the loop seam).
     padding-left: var(--media-gallery-gap);
     opacity: 1;
+
+    // Carried from a preceding media block with no mobile image — Embla also
+    // toggles [hidden] so the slide is omitted from the track on desktop.
+    &--mobile-only {
+      @include media-up(md) {
+        display: none;
+      }
+
+      &[hidden] {
+        display: none;
+      }
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {

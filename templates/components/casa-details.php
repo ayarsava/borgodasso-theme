@@ -26,7 +26,7 @@ $floor   = isset( $data['floor_file'] ) && is_array( $data['floor_file'] ) ? $da
 $specs   = isset( $data['specs'] ) && is_array( $data['specs'] ) ? $data['specs'] : array();
 ?>
 <div class="casa-details__content">
-	<h1 id="<?php echo esc_attr( $id ); ?>" class="casa-details__title text-h1">
+	<h1 id="<?php echo esc_attr( $id ); ?>" class="casa-details__title text-h2">
 		<?php echo esc_html( (string) $data['title'] ); ?>
 	</h1>
 

@@ -25,6 +25,7 @@ $media-block-reveal-stagger: 0.12s;
     @include media-down(md) {
       .media-block__media {
         order: 1;
+        margin-top: 0;
       }
 
       .media-block__content {
@@ -41,6 +42,7 @@ $media-block-reveal-stagger: 0.12s;
 
       .media-block__media {
         order: 2;
+        margin-top: 0;
       }
     }
   }
@@ -82,6 +84,36 @@ $media-block-reveal-stagger: 0.12s;
         transform: translate3d(-#{$media-block-reveal-offset}, 0, 0);
       }
     }
+
+    // Desktop-only media must not keep an invisible layout box on small screens
+    // (opacity:0 + transform still reserves height / looks like a bottom gap).
+    @include media-down(md) {
+      html.js &.media-block--desktop-media-only:not(.is-visible) .media-block__media,
+      html.js &.media-block--desktop-media-only.is-visible .media-block__media {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+    }
+  }
+
+  // No Image (mobile): remove the figure from flow entirely (after reveal rules).
+  &--desktop-media-only {
+    @include media-down(md) {
+      .media-block__inner {
+        grid-template-rows: auto;
+      }
+
+      .media-block__media {
+        display: none;
+        margin: 0;
+        padding: 0;
+        height: 0;
+        min-height: 0;
+        overflow: hidden;
+        border: 0;
+      }
+    }
   }
 
   &__inner {
@@ -92,6 +124,7 @@ $media-block-reveal-stagger: 0.12s;
       grid-template-columns: 1fr;
       grid-template-rows: auto auto;
       padding-inline: var(--site-inline-margin);
+      gap: var(--space-l);
     }
 
     .media-block--image-edge.media-block--image-right & {
@@ -132,7 +165,7 @@ $media-block-reveal-stagger: 0.12s;
       align-items: flex-start;
       gap: var(--space-m);
       padding-inline: 0;
-      padding-top: var(--space-l);
+      padding-top: 0;
       padding-bottom: 0;
       overflow: visible;
       text-align: left;
@@ -180,7 +213,7 @@ $media-block-reveal-stagger: 0.12s;
     color: $color-text;
 
     @include media-down(md) {
-      font-size: rem(46);
+      font-size: rem(40);
       letter-spacing: text.ls-em(-1.5);
     }
   }
@@ -307,6 +340,7 @@ $media-block-reveal-stagger: 0.12s;
       width: auto;
       max-width: none;
       margin-inline: calc(-1 * var(--site-inline-margin));
+      margin-top: var(--space-l);
     }
 
     .media-block--image-edge.media-block--image-right & {
@@ -380,6 +414,16 @@ $media-block-reveal-stagger: 0.12s;
     }
 
     .media-block--image-edge & {
+      @include media-down(md) {
+        width: 100%;
+        height: auto;
+        object-fit: unset;
+        aspect-ratio: var(--media-block-mobile-aspect, auto);
+      }
+    }
+
+    // Dedicated Image (mobile): full-bleed width, native ratio (no crop).
+    .media-block--has-mobile-image & {
       @include media-down(md) {
         width: 100%;
         height: auto;

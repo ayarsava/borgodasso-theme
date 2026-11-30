@@ -54,23 +54,27 @@ if ( ! $desktop_src ) {
 	return;
 }
 
-// Below 768px, serve a smaller file than the 1400px desktop crop.
-// A dedicated mobile image uses its own 768/1024 candidates. Otherwise use
-// borgodasso_media_md (960×720), the same 4:3 crop as the desktop image —
-// not borgodasso_media_sm, which is a 768×960 portrait crop.
+// Below 768px: only a dedicated mobile image (no desktop fallback).
+// Without one, media is desktop-only and hidden on small screens.
+$has_mobile_image  = $image_mobile_id > 0;
 $mobile_candidates = borgodasso_media_block_mobile_candidates( $image_id, $image_mobile_id );
 
 $media_style = '';
-if ( isset( $mobile_candidates[0][1], $mobile_candidates[0][2] ) ) {
-	$media_style = sprintf(
-		'--media-block-mobile-aspect: %d / %d',
-		(int) $mobile_candidates[0][1],
-		(int) $mobile_candidates[0][2]
-	);
+if ( $has_mobile_image ) {
+	$mobile_meta = wp_get_attachment_metadata( $image_mobile_id );
+	if ( is_array( $mobile_meta ) && ! empty( $mobile_meta['width'] ) && ! empty( $mobile_meta['height'] ) ) {
+		$media_style = sprintf(
+			'--media-block-mobile-aspect: %d / %d',
+			(int) $mobile_meta['width'],
+			(int) $mobile_meta['height']
+		);
+	}
 }
+
+$mobile_image_class = $has_mobile_image ? ' media-block--has-mobile-image' : ' media-block--desktop-media-only';
 ?>
 <section
-	class="media-block section <?php echo esc_attr( $position_class ); ?> <?php echo esc_attr( $layout_class ); ?> <?php echo esc_attr( $mobile_position_class ); ?>"
+	class="media-block section <?php echo esc_attr( $position_class ); ?> <?php echo esc_attr( $layout_class ); ?> <?php echo esc_attr( $mobile_position_class ); ?><?php echo esc_attr( $mobile_image_class ); ?>"
 	aria-labelledby="<?php echo esc_attr( $section_id ); ?>">
 	<div class="media-block__inner">
 		<div class="media-block__content">
@@ -149,7 +153,7 @@ if ( isset( $mobile_candidates[0][1], $mobile_candidates[0][2] ) ) {
 					array(
 						'class'    => 'media-block__img',
 						'alt'      => $alt,
-						'sizes'    => '(min-width: 768px) 58vw, 100vw',
+						'sizes'    => $has_mobile_image ? '(min-width: 768px) 58vw, 100vw' : '58vw',
 						'loading'  => 'lazy',
 						'decoding' => 'async',
 					)

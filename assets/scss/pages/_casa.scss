@@ -121,6 +121,7 @@ html.is-casa-gallery-open {
     text-transform: uppercase;
     white-space: nowrap;
     letter-spacing: 0.05em;
+    line-height: 1;
   }
 
   &__description {
@@ -214,7 +215,7 @@ html.is-casa-gallery-open {
     text-align: left;
     display: flex;
     flex-direction: column;
-    gap: var(--space-m);
+    gap: var(--space-l);
 
     .casa-cta__inner {
       padding-inline: var(--site-inline-margin);
@@ -396,15 +397,8 @@ html.is-casa-gallery-open {
   padding-inline: var(--site-inline-margin);
 }
 
-// Keep arrow + underline visible on mobile for Galleria / Mappa / CTA.
 .casa-cta__btn {
   cursor: pointer;
-
-  .btn__icon {
-    @include media-down(md) {
-      display: block;
-    }
-  }
 }
 
 .casa-amenities-split {

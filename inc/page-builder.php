@@ -46,9 +46,26 @@ function borgodasso_render_page_builder( ?int $post_id = null ): void {
 
 	echo '<div class="page-builder">';
 
+	// When a media block has desktop art but no mobile image, the next media
+	// gallery may prepend that desktop image as a mobile-only first slide.
+	$gallery_mobile_prepend_id = 0;
+
 	while ( have_rows( 'page_builder', $post_id ) ) {
 		the_row();
-		borgodasso_render_page_builder_row( (string) get_row_layout() );
+		$layout = (string) get_row_layout();
+
+		borgodasso_render_page_builder_row(
+			$layout,
+			'media_gallery' === $layout ? $gallery_mobile_prepend_id : 0
+		);
+
+		if ( 'media_block' === $layout ) {
+			$desktop_id = (int) get_sub_field( 'image' );
+			$mobile_id  = (int) get_sub_field( 'image_mobile' );
+			$gallery_mobile_prepend_id = ( $desktop_id > 0 && $mobile_id <= 0 ) ? $desktop_id : 0;
+		} else {
+			$gallery_mobile_prepend_id = 0;
+		}
 	}
 
 	echo '</div>';
@@ -57,9 +74,10 @@ function borgodasso_render_page_builder( ?int $post_id = null ): void {
 /**
  * Render a single flexible-content row.
  *
- * @param string $layout ACF layout name.
+ * @param string $layout                   ACF layout name.
+ * @param int    $gallery_mobile_prepend_id Desktop media-block image to prepend on mobile only.
  */
-function borgodasso_render_page_builder_row( string $layout ): void {
+function borgodasso_render_page_builder_row( string $layout, int $gallery_mobile_prepend_id = 0 ): void {
 	switch ( $layout ) {
 		case 'text_block':
 			borgodasso_template(
@@ -174,10 +192,11 @@ function borgodasso_render_page_builder_row( string $layout ): void {
 			borgodasso_template(
 				'page-builder-components/media-gallery',
 				array(
-					'image_ids'  => $ids,
-					'height'     => borgodasso_acf_string_default( 'height', '660' ),
-					'pagination' => borgodasso_acf_string_default( 'pagination', 'none' ),
-					'section_id' => wp_unique_id( 'media-gallery-' ),
+					'image_ids'                 => $ids,
+					'mobile_prepend_image_id'   => $gallery_mobile_prepend_id,
+					'height'                    => borgodasso_acf_string_default( 'height', '660' ),
+					'pagination'                => borgodasso_acf_string_default( 'pagination', 'none' ),
+					'section_id'                => wp_unique_id( 'media-gallery-' ),
 				)
 			);
 			break;
@@ -293,30 +312,51 @@ function borgodasso_media_block_spec_items( ?int $square_meters, ?int $bedrooms,
 }
 
 /**
- * Smaller files for a media block below 768px.
+ * Sources for a media block below 768px.
  *
- * A dedicated mobile image contributes its 768 and 1024 candidates.
- * Without one, the desktop photo is served as the existing 960×720 crop,
- * which matches the 1400×1050 desktop crop and skips the portrait thumbnail.
+ * Only a dedicated mobile image is used (uncropped scales + full, native ratio).
+ * Empty when no mobile image — desktop art is hidden on small screens, not reused.
  *
  * @return array<int, array{0: string, 1: int, 2: int}>
  */
 function borgodasso_media_block_mobile_candidates( int $desktop_id, int $mobile_id ): array {
-	if ( $mobile_id > 0 ) {
-		$dedicated = borgodasso_media_block_size_candidates(
-			$mobile_id,
-			array( 'medium_large', 'large' )
-		);
-
-		if ( count( $dedicated ) > 0 ) {
-			return $dedicated;
-		}
+	if ( $mobile_id <= 0 ) {
+		return array();
 	}
 
-	return borgodasso_media_block_size_candidates(
-		$desktop_id,
-		array( 'borgodasso_media_md' )
-	);
+	return borgodasso_media_block_uncropped_candidates( $mobile_id );
+}
+
+/**
+ * Uncropped attachment candidates (proportional scales + full), for mobile art direction.
+ *
+ * Unlike size_candidates(), this includes the original file so small uploads still work.
+ *
+ * @return array<int, array{0: string, 1: int, 2: int}>
+ */
+function borgodasso_media_block_uncropped_candidates( int $attachment_id ): array {
+	$found = array();
+
+	foreach ( array( 'medium_large', 'large', 'full' ) as $size ) {
+		$src = wp_get_attachment_image_src( $attachment_id, $size );
+
+		if ( ! is_array( $src ) || '' === (string) $src[0] ) {
+			continue;
+		}
+
+		$width  = (int) $src[1];
+		$height = (int) $src[2];
+
+		if ( $width <= 0 ) {
+			continue;
+		}
+
+		$found[ $width ] = array( (string) $src[0], $width, $height );
+	}
+
+	ksort( $found );
+
+	return array_values( $found );
 }
 
 /**

@@ -1,18 +1,23 @@
 import EmblaCarousel, { type EmblaCarouselType, type EmblaOptionsType } from 'embla-carousel';
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mobileMq = window.matchMedia('(max-width: 767px)');
 
 function padIndex(index: number): string {
   return String(index + 1).padStart(2, '0');
 }
 
-function syncCounter(root: HTMLElement, index: number): void {
+function syncCounter(root: HTMLElement, index: number, total: number): void {
   const current = root.querySelector<HTMLElement>('[data-media-gallery-current]');
-  if (!current) {
-    return;
+  const totalEl = root.querySelector<HTMLElement>('[data-media-gallery-total]');
+
+  if (current) {
+    current.textContent = padIndex(index);
   }
 
-  current.textContent = padIndex(index);
+  if (totalEl) {
+    totalEl.textContent = String(total).padStart(2, '0');
+  }
 }
 
 function syncNumberBullets(root: HTMLElement, index: number): void {
@@ -26,9 +31,10 @@ function syncNumberBullets(root: HTMLElement, index: number): void {
 
 function syncUi(root: HTMLElement, embla: EmblaCarouselType, pagination: string): void {
   const index = embla.selectedScrollSnap();
+  const total = embla.scrollSnapList().length;
 
   if (pagination === 'counter') {
-    syncCounter(root, index);
+    syncCounter(root, index, total);
   }
 
   if (pagination === 'numbers') {
@@ -41,6 +47,22 @@ function buildNumberPagination(el: HTMLElement, count: number): void {
     const label = padIndex(index);
     return `<button type="button" class="media-gallery__bullet" data-gallery-go="${index}" aria-label="Slide ${label}">${label}</button>`;
   }).join('');
+}
+
+/**
+ * Include the media-block desktop carry slide only below 768px.
+ */
+function syncMobileOnlySlides(root: HTMLElement): void {
+  const show = mobileMq.matches;
+  root.querySelectorAll<HTMLElement>('[data-media-gallery-mobile-only]').forEach((slide) => {
+    slide.hidden = !show;
+  });
+}
+
+function activeSlides(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.children).filter(
+    (node): node is HTMLElement => node instanceof HTMLElement && !node.hidden,
+  );
 }
 
 /**
@@ -161,16 +183,20 @@ function playEntranceHint(viewport: HTMLElement, embla: EmblaCarouselType): void
 
 async function initGallery(root: HTMLElement): Promise<void> {
   const viewport = root.querySelector<HTMLElement>('[data-media-gallery-viewport]');
+  const container = root.querySelector<HTMLElement>('.media-gallery__container');
   const prevBtn = root.querySelector<HTMLButtonElement>('[data-media-gallery-prev]');
   const nextBtn = root.querySelector<HTMLButtonElement>('[data-media-gallery-next]');
   const paginationEl = root.querySelector<HTMLElement>('[data-media-gallery-pagination-el]');
   const pagination = root.dataset.mediaGalleryPagination ?? 'none';
+  const hasMobilePrepend = root.hasAttribute('data-media-gallery-has-mobile-prepend');
 
-  if (!viewport) {
+  if (!viewport || !container) {
     return;
   }
 
-  const slideCount = viewport.querySelectorAll('.media-gallery__slide').length;
+  syncMobileOnlySlides(root);
+
+  const slideCount = activeSlides(container).length;
 
   if (slideCount < 2) {
     return;
@@ -190,6 +216,7 @@ async function initGallery(root: HTMLElement): Promise<void> {
     containScroll: false,
     inViewThreshold: 0,
     duration: prefersReducedMotion ? 10 : 25,
+    slides: activeSlides(container),
   };
 
   const embla = EmblaCarousel(viewport, options);
@@ -200,8 +227,16 @@ async function initGallery(root: HTMLElement): Promise<void> {
     syncUi(root, embla, pagination);
   };
 
+  const rebuildPagination = () => {
+    const count = embla.scrollSnapList().length;
+    if (pagination === 'numbers' && paginationEl) {
+      buildNumberPagination(paginationEl, count);
+    }
+    onSelect();
+  };
+
   embla.on('select', onSelect);
-  embla.on('reInit', onSelect);
+  embla.on('reInit', rebuildPagination);
   onSelect();
 
   watchSlideFadeIns(embla);
@@ -228,6 +263,19 @@ async function initGallery(root: HTMLElement): Promise<void> {
 
     embla.scrollTo(index);
   });
+
+  if (hasMobilePrepend) {
+    const onBreakpoint = () => {
+      syncMobileOnlySlides(root);
+      embla.reInit({ slides: activeSlides(container) });
+    };
+
+    if (typeof mobileMq.addEventListener === 'function') {
+      mobileMq.addEventListener('change', onBreakpoint);
+    } else {
+      mobileMq.addListener(onBreakpoint);
+    }
+  }
 }
 
 export function initMediaGallery(): void {
