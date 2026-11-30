@@ -61,7 +61,7 @@ function borgodasso_featured_share_image_id(): int {
 
 	$header = function_exists( 'borgodasso_page_header_data' ) ? borgodasso_page_header_data() : null;
 	if ( is_array( $header ) ) {
-		foreach ( array( 'image_id', 'image_primary' ) as $key ) {
+		foreach ( array( 'image_id', 'image_primary', 'image_mobile' ) as $key ) {
 			if ( ! empty( $header[ $key ] ) ) {
 				return (int) $header[ $key ];
 			}

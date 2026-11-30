@@ -10,7 +10,7 @@
   background-color: $color-background;
 
   @include media-down(md) {
-    margin-top: var(--space-3xl);
+    margin-top: rem(80);
   }
 
   // Deferred account/checkout footer: no top margin so the reveal reads cleanly.
@@ -21,6 +21,10 @@
   &__inner {
     padding: 3.5rem 0 1.625rem;
     border-top: 1px solid $color-black;
+
+    @include media-down(md) {
+      padding: var(--space-m) 0;
+    }
   }
 
   &__grid {

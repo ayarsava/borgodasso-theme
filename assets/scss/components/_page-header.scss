@@ -5,8 +5,8 @@
 @use '../abstracts/mixins' as *;
 
 $page-header-ease: cubic-bezier(0.19, 1, 0.22, 1);
-$page-header-duration: 1.75s;
-$page-header-media-duration: 2s;
+$page-header-duration: 1.15s;
+$page-header-media-duration: 1.35s;
 $page-header-dual-composition-ratio: list.slash(961, 873);
 $page-header-dual-media-offset: 97px;
 $page-header-mobile-ratio: list.slash(393, 347);
@@ -56,6 +56,22 @@ $page-header-hero-scroll-gap: rem(36);
 
     @include media-down(lg) {
       margin-top: 86px;
+    }
+
+    // Mobile-only image: full-bleed under the overlay header, then text below.
+    &.page-header--text-has-mobile-media {
+      margin-top: 0;
+
+      @include media-down(md) {
+        .page-header__content {
+          padding-top: var(--space-l);
+        }
+
+        .page-header__description {
+          align-self: stretch;
+          text-align: left;
+        }
+      }
     }
   }
 
@@ -143,6 +159,10 @@ $page-header-hero-scroll-gap: rem(36);
         padding-block: var(--space-l);
         align-items: center;
         gap: var(--space-s);
+
+        @include media-down(md) {
+          gap: var(--space-m);
+        }
       }
     }
 
@@ -159,7 +179,7 @@ $page-header-hero-scroll-gap: rem(36);
         padding-inline: var(--site-inline-margin);
         padding-block: var(--space-l);
         align-items: center;
-        gap: var(--space-s);
+        gap: var(--space-m);
       }
     }
 
@@ -227,12 +247,12 @@ $page-header-hero-scroll-gap: rem(36);
 
       html.js [data-page-header].is-entered & {
         opacity: 1;
-        transition: opacity 0.8s $page-header-ease;
-        transition-delay: 1.35s;
+        transition: opacity 0.7s $page-header-ease;
+        transition-delay: 0.9s;
       }
 
       html.js [data-page-header].is-entered & .page-header__scroll-icon {
-        animation: page-header-scroll-invite 1.85s $page-header-ease 2s infinite;
+        animation: page-header-scroll-invite 1.85s $page-header-ease 1.2s infinite;
       }
     }
   }
@@ -276,7 +296,7 @@ $page-header-hero-scroll-gap: rem(36);
         transition:
           opacity $page-header-duration $page-header-ease,
           transform $page-header-duration $page-header-ease;
-        transition-delay: 0.55s;
+        transition-delay: 0.28s;
       }
     }
   }
@@ -314,7 +334,7 @@ $page-header-hero-scroll-gap: rem(36);
         transition:
           opacity $page-header-duration $page-header-ease,
           transform $page-header-duration $page-header-ease;
-        transition-delay: 0.85s;
+        transition-delay: 0.45s;
       }
     }
   }
@@ -335,6 +355,20 @@ $page-header-hero-scroll-gap: rem(36);
       grid-row: 1;
       height: auto;
       min-height: 0;
+    }
+
+    &--mobile-only {
+      @include media-up(md) {
+        display: none;
+      }
+
+      @include media-down(md) {
+        width: 100%;
+
+        .page-header__img {
+          aspect-ratio: $page-header-mobile-ratio;
+        }
+      }
     }
 
     .page-header--hero & {
@@ -373,7 +407,7 @@ $page-header-hero-scroll-gap: rem(36);
         transition:
           opacity $page-header-media-duration $page-header-ease,
           transform $page-header-media-duration $page-header-ease;
-        transition-delay: 0.2s;
+        transition-delay: 0.12s;
       }
     }
   }
@@ -414,7 +448,7 @@ $page-header-hero-scroll-gap: rem(36);
         transition:
           opacity $page-header-media-duration $page-header-ease,
           transform $page-header-media-duration $page-header-ease;
-        transition-delay: 0.2s;
+        transition-delay: 0.12s;
       }
     }
   }

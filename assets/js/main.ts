@@ -43,7 +43,9 @@ if (shouldInitReveal) {
 }
 
 if (document.querySelector('.story-mosaic')) {
-  void import('./modules/story-mosaic').then((mod) => mod.initStoryMosaic());
+  void pageHeaderReady.then(() =>
+    import('./modules/story-mosaic').then((mod) => mod.initStoryMosaic()),
+  );
 }
 
 if (document.querySelector('[data-btn-line]')) {

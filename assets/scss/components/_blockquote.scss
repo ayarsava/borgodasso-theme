@@ -1,18 +1,29 @@
 @use '../abstracts/variables' as *;
 @use '../abstracts/mixins' as *;
+@use '../abstracts/functions' as *;
 
 .blockquote {
+  overflow-x: clip;
+  min-width: 0;
+
   &__inner {
     @include site-contained;
+
+    min-width: 0;
   }
 
   &__quote {
     margin: 0;
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
     text-align: center;
 
     @include media-down(lg) {
-      font-size: 1.6875rem;
+      font-size: rem(34);
       text-align: left;
+      line-height: 44px;
+      letter-spacing: -0.03rem;
     }
   }
 

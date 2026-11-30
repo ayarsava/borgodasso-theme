@@ -1,6 +1,7 @@
 @use 'sass:list';
 @use '../abstracts/variables' as *;
 @use '../abstracts/mixins' as *;
+@use '../abstracts/functions' as *;
 @use '../abstracts/text-styles' as text;
 
 $media-block-desktop-ratio: list.slash(822, 548);
@@ -10,7 +11,7 @@ $media-block-reveal-offset: 1.5rem;
 $media-block-reveal-stagger: 0.12s;
 
 .media-block {
-  overflow-x: clip;
+  overflow-x: hidden;
   background-color: $color-background;
 
   // Section-level reveal is the trigger; motion lives on the inner pieces.
@@ -120,16 +121,20 @@ $media-block-reveal-stagger: 0.12s;
     justify-content: center;
     gap: var(--space-m);
     min-height: 0;
+    min-width: 0;
     padding-block: var(--space-3xl);
     padding-inline: 0 var(--space-3xl);
+    // Desktop only — on mobile this flashed a momentary scrollbar and nudged layout.
     overflow-y: auto;
 
     @include media-down(md) {
       grid-column: 1;
       align-items: flex-start;
-      gap: var(--space-s);
+      gap: var(--space-m);
       padding-inline: 0;
-      padding-block: var(--space-l);
+      padding-top: var(--space-l);
+      padding-bottom: 0;
+      overflow: visible;
       text-align: left;
     }
 
@@ -173,6 +178,11 @@ $media-block-reveal-stagger: 0.12s;
   &__title {
     margin: 0;
     color: $color-text;
+
+    @include media-down(md) {
+      font-size: rem(46);
+      letter-spacing: text.ls-em(-1.5);
+    }
   }
 
   &__description {
@@ -226,6 +236,10 @@ $media-block-reveal-stagger: 0.12s;
     gap: 0.5rem;
     margin: 0;
 
+    @include media-down(md) {
+      align-items: center;
+    }
+
     &--bathrooms {
       @include media-down(md) {
         display: none;
@@ -255,6 +269,11 @@ $media-block-reveal-stagger: 0.12s;
     color: $color-text;
     text-transform: uppercase;
     white-space: nowrap;
+
+    @include media-down(md) {
+      font-size: rem(13);
+      letter-spacing: text.ls-em(1.03);
+    }
   }
 
   &__actions {
@@ -284,9 +303,10 @@ $media-block-reveal-stagger: 0.12s;
       grid-column: 1;
       height: auto;
       min-height: 0;
-      width: 100vw;
-      max-width: 100vw;
-      margin-inline: calc(50% - 50vw);
+      // Break out of __inner inline padding without 100vw (avoids scrollbar-gutter overflow).
+      width: auto;
+      max-width: none;
+      margin-inline: calc(-1 * var(--site-inline-margin));
     }
 
     .media-block--image-edge.media-block--image-right & {

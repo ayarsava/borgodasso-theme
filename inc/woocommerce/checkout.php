@@ -904,7 +904,7 @@ function borgodasso_checkout_render_shipping_methods(): void {
 			if ( '' === trim( wp_strip_all_tags( (string) $destination ) ) ) {
 				echo '<p class="checkout-shipping-methods__empty">' . esc_html__( 'Inserisci l’indirizzo di spedizione per vedere i metodi disponibili.', 'borgodasso' ) . '</p>';
 			} else {
-				echo '<p class="checkout-shipping-methods__empty">' . esc_html__( 'Non ci sono metodi di spedizione disponibili per questo indirizzo.', 'borgodasso' ) . '</p>';
+				echo '<p class="checkout-shipping-methods__empty">' . esc_html__( 'Per visualizzare le modalità di spedizione disponibili, inserisci il tuo indirizzo di spedizione.', 'borgodasso' ) . '</p>';
 			}
 			continue;
 		}

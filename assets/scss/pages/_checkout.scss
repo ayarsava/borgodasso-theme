@@ -124,6 +124,10 @@
     width: 100%;
     justify-content: stretch;
 
+    @include media-down(lg) {
+      flex-direction: column;
+    }
+
     > div {
       flex: 1 1 0 !important;
       min-width: 0 !important;
@@ -329,6 +333,7 @@
     input.shipping_method {
       flex-shrink: 0;
       margin: 0 rem(12) 0 0;
+      // Custom radio chrome: see shared `.checkout-shipping-methods input…` below.
     }
 
     // Single hidden method — still show as a bordered row.
@@ -340,7 +345,8 @@
   // One method rendered alone (no <ul> when empty message).
   > .checkout-shipping-methods__item,
   &:not(:has(ul)) {
-    border: 1px solid $color-black;
+    border: 0;
+    background: rgba($color-black, 0.05);
   }
 
   &__empty {
@@ -348,12 +354,115 @@
 
     margin: 0;
     padding: rem(18) rem(16);
-    border: 1px solid $color-black;
-    font-size: rem(14);
+    // border: 1px solid $color-black;
+    font-size: rem(16);
     letter-spacing: text.ls-em(0.2);
     line-height: 1.45;
     color: $color-muted;
   }
+}
+
+// —— Shared checkout radios / checkboxes (design mock) ——
+
+@mixin checkout-radio-control {
+  @include text.body-face;
+
+  appearance: none;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: rem(18);
+  height: rem(18);
+  margin: 0;
+  padding: 0;
+  border: 1px solid $color-black;
+  border-radius: 50%;
+  background-color: transparent;
+  cursor: pointer;
+  vertical-align: middle;
+
+  &:checked {
+    // Inner filled dot — matches mock selected radio.
+    background: radial-gradient(
+      circle at center,
+      $color-black 0,
+      $color-black rem(4.5),
+      transparent rem(5)
+    );
+  }
+
+  &:focus-visible {
+    outline: 1px solid $color-black;
+    outline-offset: rem(2);
+  }
+}
+
+@mixin checkout-checkbox-control {
+  appearance: none;
+  box-sizing: border-box;
+  position: relative;
+  flex-shrink: 0;
+  width: rem(18);
+  height: rem(18);
+  margin: 0;
+  padding: 0;
+  border: 1px solid $color-black;
+  border-radius: 0;
+  background-color: transparent;
+  cursor: pointer;
+  vertical-align: middle;
+
+  &:checked::after {
+    content: '';
+    position: absolute;
+    top: rem(1);
+    left: rem(5);
+    width: rem(5);
+    height: rem(10);
+    border: solid $color-black;
+    border-width: 0 rem(1.5) rem(1.5) 0;
+    transform: rotate(45deg);
+  }
+
+  &:focus-visible {
+    outline: 1px solid $color-black;
+    outline-offset: rem(2);
+  }
+}
+
+@mixin checkout-choice-label {
+  @include text.body-face;
+
+  position: static !important;
+  display: flex;
+  align-items: center;
+  gap: rem(12);
+  margin: 0;
+  padding: 0;
+  font-size: rem(14);
+  letter-spacing: text.ls-em(0.2);
+  line-height: 1.35;
+  text-transform: none;
+  color: $color-black;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.checkout-form {
+  input[type='radio'].input-radio,
+  input[type='radio'].woocommerce-form__input-radio {
+    @include checkout-radio-control;
+  }
+
+  input[type='checkbox'].input-checkbox,
+  input[type='checkbox'].woocommerce-form__input-checkbox {
+    @include checkout-checkbox-control;
+  }
+}
+
+.checkout-shipping-methods input.shipping_method[type='radio'] {
+  @include checkout-radio-control;
+
+  margin: 0 rem(12) 0 0;
 }
 
 // Kill WC core purple wash / padding on the payment box.
@@ -373,6 +482,9 @@
   div.payment_box {
     background: transparent;
     color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: rem(16);
 
     &::before {
       display: none;
@@ -381,26 +493,31 @@
 }
 
 .woocommerce-checkout-payment {
+  box-sizing: border-box;
   background: transparent;
-  border: solid 1px $color-black;
+  border: 1px solid $color-black;
 
   .wc_payment_methods {
-    margin: 0;
-    padding: 0;
-    list-style: none;
     display: flex;
     flex-direction: column;
-    border: 1px solid $color-black;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    list-style: none;
   }
 
   .wc_payment_method {
     @include text.body-face;
 
+    display: grid;
+    grid-template-columns: rem(18) minmax(0, 1fr);
+    column-gap: rem(12);
+    align-items: start;
     margin: 0;
     padding: rem(18) rem(16);
     border: 0;
     border-bottom: 1px solid $color-black;
-    font-size: rem(14);
+    font-size: rem(16);
     letter-spacing: text.ls-em(0.2);
     line-height: 1.35;
 
@@ -408,50 +525,72 @@
       border-bottom: 0;
     }
 
-    input + label {
-      display: inline-flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: rem(12);
-      width: auto;
-      cursor: pointer;
+    > input.input-radio {
+      grid-column: 1;
+      grid-row: 1;
+      float: none !important;
+      position: static !important;
+      align-self: center;
+      margin: 0 !important;
     }
 
     > label {
-      display: inline-flex;
+      grid-column: 2;
+      grid-row: 1;
+      display: flex;
       align-items: center;
       justify-content: space-between;
       gap: rem(12);
       width: 100%;
+      margin: 0;
+      padding: 0;
+      line-height: 1.2;
       cursor: pointer;
-      line-height: 1;
 
       img {
-        max-height: rem(24);
+        display: block;
+        flex-shrink: 0;
+        max-height: rem(22);
         width: auto;
+      }
+
+      // Stripe / gateway icon clusters often wrap in a span.
+      > img,
+      > .wc-stripe-card-icons,
+      > .payment-method-icons {
+        margin-left: auto;
       }
     }
 
-    > input.input-radio {
-      float: left;
-      margin: 0.5em 0.5em 0 0 !important;
-    }
-
     .payment_box {
+      grid-column: 1 / -1;
+      grid-row: 2;
       clear: both;
-      margin: rem(14) 0 0;
-      padding: rem(16);
-      border: 1px solid $color-black;
-      background: rgba($color-black, 0.03);
+      margin: rem(16) 0 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
 
       p {
-        margin: 0 0 rem(8);
+        margin: 0 0 rem(12);
+        font-size: rem(13);
+        letter-spacing: text.ls-em(0.2);
+        line-height: 1.4;
+        color: $color-muted;
       }
 
       fieldset {
         margin: 0;
         padding: 0;
         border: 0;
+      }
+
+      .form-row {
+        margin-bottom: rem(12);
+
+        &:last-child {
+          margin-bottom: 0;
+        }
       }
 
       // Stripe “Save payment information…” — checkbox + label on one line.
@@ -468,10 +607,11 @@
         line-height: 1.45;
 
         input[type='checkbox'] {
-          width: auto !important;
-          min-width: rem(16);
-          margin: rem(3) 0 0;
-          flex-shrink: 0;
+          @include checkout-checkbox-control;
+
+          width: rem(18) !important;
+          min-width: rem(18);
+          margin: rem(1) 0 0;
         }
 
         label {
@@ -494,25 +634,16 @@
 .checkout-legal {
   display: flex;
   flex-direction: column;
-  gap: rem(12);
+  gap: rem(14);
 
   &__row {
     margin: 0 !important;
   }
 
   .woocommerce-form__label-for-checkbox {
-    @include text.body-face;
+    @include checkout-choice-label;
 
-    position: static !important;
-    display: flex;
     align-items: flex-start;
-    gap: rem(12);
-    font-size: rem(14);
-    letter-spacing: text.ls-em(0.2);
-    line-height: 1.45;
-    text-transform: none;
-    pointer-events: auto;
-    cursor: pointer;
 
     a {
       color: inherit;
@@ -521,25 +652,33 @@
     }
 
     .required {
-      display: inline;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
   }
 
   input[type='checkbox'] {
-    margin-top: rem(3);
-    flex-shrink: 0;
+    margin-top: rem(1);
   }
 }
 
-// Billing radios + optional form — one bordered panel (design mock).
+// Billing radios — bordered panel, one option per divided row.
 .checkout-billing-panel {
   box-sizing: border-box;
-  padding: rem(18) rem(16);
+  padding: 0;
   border: 1px solid $color-black;
 
   &__fields {
-    margin-top: rem(16);
-    padding-top: rem(4);
+    margin: 0;
+    padding: rem(16);
+    border-top: 1px solid $color-black;
   }
 }
 
@@ -549,32 +688,22 @@
   border: 0;
 
   &__option {
-    margin: 0 0 rem(14) !important;
-    padding: 0 !important;
+    margin: 0 !important;
+    padding: rem(18) rem(16) !important;
+    border: 0;
+    border-bottom: 1px solid $color-black;
 
     &:last-child {
-      margin-bottom: 0 !important;
+      border-bottom: 0;
     }
   }
 
   .woocommerce-form__label-for-checkbox {
-    @include text.body-face;
-
-    position: static !important;
-    display: flex;
-    align-items: flex-start;
-    gap: rem(12);
-    font-size: rem(14);
-    letter-spacing: text.ls-em(0.2);
-    line-height: 1.45;
-    text-transform: none;
-    pointer-events: auto;
-    cursor: pointer;
+    @include checkout-choice-label;
   }
 
   input[type='radio'] {
-    // margin-top: rem(3);
-    flex-shrink: 0;
+    @include checkout-radio-control;
   }
 }
 
@@ -588,18 +717,7 @@
   margin: 0 !important;
 
   .woocommerce-form__label-for-checkbox {
-    @include text.body-face;
-
-    position: static !important;
-    display: flex;
-    align-items: flex-start;
-    gap: rem(12);
-    font-size: rem(14);
-    letter-spacing: text.ls-em(0.2);
-    line-height: 1.45;
-    text-transform: none;
-    pointer-events: auto;
-    cursor: pointer;
+    @include checkout-choice-label;
   }
 
   &__fields {

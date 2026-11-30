@@ -8,7 +8,7 @@
       "name": "page_header_enable",
       "aria-label": "",
       "type": "true_false",
-      "instructions": "Title, description, and image composition. Image layouts need separate desktop and mobile images.",
+      "instructions": "Title, description, and optional image composition. Desktop image is reused on mobile when mobile is empty. Without a desktop image, the header is text only (mobile image still shows below 768px).",
       "required": false,
       "conditional_logic": false,
       "wrapper": {
@@ -76,7 +76,7 @@
       "name": "page_header_image_layout",
       "aria-label": "",
       "type": "select",
-      "instructions": "Text only: centered title and description. Full screen: viewport image with overlay. 1 image: split layout. 2 images: text with composition below. Image layouts require a separate mobile image.",
+      "instructions": "Text only: centered title and description. Full screen: viewport image with overlay. 1 image: split layout. 2 images: text with composition below. Images are optional — desktop falls back to mobile; no desktop image means text only on the frontend.",
       "required": 0,
       "conditional_logic": 0,
       "wrapper": {
@@ -107,8 +107,8 @@
       "name": "page_header_image",
       "aria-label": "",
       "type": "image",
-      "instructions": "Desktop and tablet. Set alt text in the Media Library.",
-      "required": 1,
+      "instructions": "Optional. Desktop and tablet. Also used on mobile when Image (mobile) is empty. Set alt text in the Media Library.",
+      "required": 0,
       "conditional_logic": [
         [
           {
@@ -148,8 +148,8 @@
       "name": "page_header_image_primary",
       "aria-label": "",
       "type": "image",
-      "instructions": "Primary image (572×873 ratio). Desktop only.",
-      "required": 1,
+      "instructions": "Optional. Primary image (572×873 ratio). Desktop only; reused for mobile when Image (mobile) is empty.",
+      "required": 0,
       "conditional_logic": [
         [
           {
@@ -182,8 +182,8 @@
       "name": "page_header_image_secondary",
       "aria-label": "",
       "type": "image",
-      "instructions": "Secondary image (389×873 ratio). Desktop only.",
-      "required": 1,
+      "instructions": "Optional. Secondary image (389×873 ratio). Desktop only.",
+      "required": 0,
       "conditional_logic": [
         [
           {
@@ -216,8 +216,8 @@
       "name": "page_header_image_mobile",
       "aria-label": "",
       "type": "image",
-      "instructions": "Required. Used below 768px for every image layout.",
-      "required": 1,
+      "instructions": "Optional. Used below 768px. If set without a desktop image, the header is text only on desktop and shows this image on mobile.",
+      "required": 0,
       "conditional_logic": [
         [
           {
@@ -295,5 +295,5 @@
   "display_title": "",
   "allow_ai_access": false,
   "ai_description": "",
-  "modified": 1793022900
+  "modified": 1796061034
 }

@@ -60,6 +60,13 @@ function borgodasso_contact_data( ?int $post_id = null ): ?array {
 		$image_id = (int) $header['image_primary'];
 	}
 
+	// Desktop without mobile → reuse desktop; mobile-only → use it for both.
+	if ( $image_id > 0 && $image_mobile_id <= 0 ) {
+		$image_mobile_id = $image_id;
+	} elseif ( $image_id <= 0 && $image_mobile_id > 0 ) {
+		$image_id = $image_mobile_id;
+	}
+
 	if ( $image_id <= 0 || $image_mobile_id <= 0 ) {
 		return null;
 	}

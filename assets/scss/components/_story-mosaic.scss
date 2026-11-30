@@ -5,11 +5,17 @@
 $mosaic-media-ease: cubic-bezier(0.19, 1, 0.22, 1);
 $mosaic-media-duration: 2s;
 $story-mosaic-gap: rem(116); // Consistent gap between mosaic elements
+$story-mosaic-gap-mobile: var(--space-l);
 
 .story-mosaic {
-  overflow-x: clip;
+  // Clip scale-in so entrance motion never widens the page.
+  overflow: hidden;
   background-color: $color-background;
-  padding-bottom: 116px;
+  padding-bottom: $story-mosaic-gap;
+
+  @include media-down(lg) {
+    padding-bottom: $story-mosaic-gap-mobile;
+  }
 
   &__inner {
     display: grid;
@@ -20,7 +26,7 @@ $story-mosaic-gap: rem(116); // Consistent gap between mosaic elements
 
     @include media-down(lg) {
       grid-template-columns: minmax(0, 1fr);
-      gap: $story-mosaic-gap;
+      gap: $story-mosaic-gap-mobile;
     }
   }
 
@@ -100,13 +106,15 @@ $story-mosaic-gap: rem(116); // Consistent gap between mosaic elements
       }
     }
 
+    // Scale the direct child inside the clipped figure — scaling the figure
+    // itself expands painted bounds and causes horizontal page scroll.
     @media (prefers-reduced-motion: no-preference) {
-      html.js &:not(.is-visible) {
+      html.js &:not(.is-visible) > * {
         opacity: 0;
         transform: scale(1.04);
       }
 
-      html.js &.is-visible {
+      html.js &.is-visible > * {
         opacity: 1;
         transform: scale(1);
         transition:
@@ -120,6 +128,7 @@ $story-mosaic-gap: rem(116); // Consistent gap between mosaic elements
     display: block;
     width: 100%;
     height: auto;
+    max-width: 100%;
     object-fit: cover;
     object-position: center;
 
@@ -128,5 +137,13 @@ $story-mosaic-gap: rem(116); // Consistent gap between mosaic elements
         height: 100%;
       }
     }
+  }
+
+  > .blur-up {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    transform-origin: center center;
   }
 }

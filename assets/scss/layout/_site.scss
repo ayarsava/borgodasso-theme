@@ -55,8 +55,14 @@
   overflow-x: clip;
 }
 
+// Fixed header can match the scrollbar-inclusive viewport; clip on html too
+// (body alone does not stop documentElement horizontal scroll).
+html:has(.has-page-header) {
+  overflow-x: clip;
+}
+
 .has-page-header {
-  overflow-x: hidden;
+  overflow-x: clip;
 
   .site {
     position: relative;

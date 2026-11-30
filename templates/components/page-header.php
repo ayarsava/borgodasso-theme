@@ -29,7 +29,26 @@ $image_primary   = $data['image_primary'];
 $image_secondary = $data['image_secondary'];
 ?>
 <?php if ( 'text' === $layout ) : ?>
-	<section class="page-header page-header--text" data-page-header aria-labelledby="page-header-title">
+	<section
+		class="page-header page-header--text<?php echo $image_mobile > 0 ? ' page-header--text-has-mobile-media' : ''; ?>"
+		data-page-header
+		<?php if ( '' !== $title ) : ?>
+			aria-labelledby="page-header-title"
+		<?php else : ?>
+			aria-label="<?php echo esc_attr( get_the_title() ); ?>"
+		<?php endif; ?>
+	>
+		<?php if ( $image_mobile > 0 ) : ?>
+			<div class="page-header__media page-header__media--mobile-only">
+				<?php
+				borgodasso_page_header_picture(
+					0,
+					$image_mobile,
+					'' !== $title ? $title : get_the_title()
+				);
+				?>
+			</div>
+		<?php endif; ?>
 		<div class="page-header__content">
 			<?php if ( '' !== $title ) : ?>
 				<h1 id="page-header-title" class="page-header__title"><?php echo esc_html( $title ); ?></h1>

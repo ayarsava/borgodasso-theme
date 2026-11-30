@@ -2,8 +2,9 @@
  * Page header + site header entrance — fonts first, then reveal on scroll into view.
  */
 
-const FONT_SETTLE_MS = 160;
-const FONT_TIMEOUT_MS = 2800;
+const FONT_SETTLE_MS = 80;
+const FONT_TIMEOUT_MS = 1800;
+const POST_ENTER_REVEAL_MS = 320;
 const ENTERED_CLASS = 'is-entered';
 
 const BRAND_FONTS = [
@@ -121,8 +122,8 @@ export async function initPageHeader(): Promise<void> {
     });
   });
 
-  // Let page-header title/description CSS delays start before page-builder reveals.
+  // Brief beat so header title motion starts before page-builder reveals.
   if (pageHeaderVisible) {
-    await wait(700);
+    await wait(POST_ENTER_REVEAL_MS);
   }
 }

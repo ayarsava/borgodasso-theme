@@ -34,7 +34,7 @@ $card-reveal-stagger: 0.1s;
 
     @include media-down(md) {
       grid-template-columns: 1fr;
-      row-gap: var(--space-2xl);
+      row-gap: var(--space-l);
     }
   }
 
@@ -71,6 +71,14 @@ $card-reveal-stagger: 0.1s;
     overflow: hidden;
     aspect-ratio: 445 / 298;
     margin-bottom: var(--space-m);
+
+    @include media-down(md) {
+      // Break out of __inner inline padding without 100vw.
+      width: auto;
+      max-width: none;
+      margin-inline: calc(-1 * var(--site-inline-margin));
+      margin-bottom: var(--space-l);
+    }
   }
 
   &__img {
@@ -87,6 +95,10 @@ $card-reveal-stagger: 0.1s;
     margin: 0;
     color: $color-black;
     margin-bottom: var(--space-s);
+
+    @include media-down(md) {
+      font-size: rem(33);
+    }
   }
 
   &__description {

@@ -13,13 +13,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $variant             = borgodasso_header_variant();
-$page_header_layout  = borgodasso_page_header_layout();
+$page_header_data    = borgodasso_page_header_data();
+$page_header_layout  = is_array( $page_header_data ) ? $page_header_data['layout'] : null;
+$has_text_mobile_media = is_array( $page_header_data )
+	&& 'text' === $page_header_data['layout']
+	&& (int) $page_header_data['image_mobile'] > 0;
 $is_product          = function_exists( 'is_product' ) && is_product();
 $is_overlay          = is_front_page()
 	|| borgodasso_is_contact_template()
 	|| ( function_exists( 'borgodasso_is_age_gate_template' ) && borgodasso_is_age_gate_template() )
 	|| $is_product
-	|| ( null !== $page_header_layout && 'text' !== $page_header_layout );
+	|| ( null !== $page_header_layout && 'text' !== $page_header_layout )
+	|| $has_text_mobile_media;
 $header_menu         = borgodasso_header_options();
 $menu_items          = $header_menu['items'];
 $desktop_actions     = $header_menu['desktop_actions'];
@@ -43,6 +48,10 @@ if ( $is_overlay ) {
 
 if ( null !== $page_header_layout ) {
 	$header_classes[] = 'site-header--' . $page_header_layout;
+}
+
+if ( $has_text_mobile_media ) {
+	$header_classes[] = 'site-header--text-has-mobile-media';
 }
 
 if ( $is_product ) {

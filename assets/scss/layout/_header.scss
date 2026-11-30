@@ -91,7 +91,9 @@ $nav-link-italic-duration: 0.55s;
   right: 0;
   left: 0;
   z-index: 50;
-  width: 100%;
+  // Avoid width:100%/100vw on fixed — that matches the scrollbar-inclusive
+  // viewport and creates a few px of horizontal overflow until the header hides.
+  width: auto;
   color: $color-black;
   transform: translate3d(0, 0, 0);
 
@@ -169,7 +171,7 @@ $nav-link-italic-duration: 0.55s;
     // Overlay pages under lg: cream chrome over imagery.
     // Dual keeps black until the image stacks on top (below lg), because the
     // cream content column still sits under the header between lg and lg.
-    &.site-header--overlay:not(.site-header--dual) {
+    &.site-header--overlay:not(.site-header--dual):not(.site-header--text-has-mobile-media) {
       @include media-down(lg) {
         color: $color-background;
       }
@@ -178,6 +180,17 @@ $nav-link-italic-duration: 0.55s;
     &.site-header--overlay.site-header--dual {
       @include media-down(lg) {
         color: $color-background;
+      }
+    }
+
+    // Text + mobile-only image: cream chrome over the photo; black once the image hides.
+    &.site-header--overlay.site-header--text-has-mobile-media {
+      @include media-down(md) {
+        color: $color-background;
+      }
+
+      @include media-up(md) {
+        color: $color-black;
       }
     }
 
@@ -609,14 +622,13 @@ $nav-link-italic-duration: 0.55s;
 
     display: inline-block;
     color: $color-background;
-    font-size: rem(36);
+    font-size: rem(37);
     letter-spacing: text.ls-em(0);
-    line-height: calc(58 / 36);
+    line-height: 3.75rem;
     text-decoration: none;
     text-transform: none;
 
     @include media-up(lg) {
-      font-size: rem(37);
       letter-spacing: text.ls-em(0.5);
       line-height: calc(61 / 37);
     }
@@ -711,6 +723,7 @@ $nav-link-italic-duration: 0.55s;
     @include media-down(lg) {
       align-items: center;
       width: 100%;
+      gap: 0;
     }
 
     .site-nav--drawer.is-open:not(.is-closing) & {
@@ -757,6 +770,12 @@ $nav-link-italic-duration: 0.55s;
     line-height: calc(40 / 14);
     text-decoration: none;
     text-transform: uppercase;
+
+    @include media-down(md) {
+      font-size: rem(14);
+      letter-spacing: text.ls-em(2);
+      line-height: 41.33px;
+    }
 
     &:hover {
       opacity: 0.75;
@@ -819,11 +838,20 @@ $nav-link-italic-duration: 0.55s;
 
   &__lang-sep {
     opacity: 0.6;
+
+    @include media-down(md) {
+      opacity: 0;
+      width: 4px;
+    }
   }
 
   &__lang-link {
     color: $color-background;
     text-decoration: none;
+
+    @include media-down(md) {
+      opacity: 0.6;
+    }
 
     &:hover {
       opacity: 0.85;
@@ -832,6 +860,11 @@ $nav-link-italic-duration: 0.55s;
     &.is-current {
       text-decoration: underline;
       text-underline-offset: 0.3em;
+
+      @include media-down(md) {
+        text-decoration: none;
+        opacity: 1;
+      }
     }
   }
 }

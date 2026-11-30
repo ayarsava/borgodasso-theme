@@ -110,7 +110,7 @@
   }
 
   @include media-down(md) {
-    font-size: rem(36);
+    font-size: rem(46);
   }
 }
 
@@ -153,7 +153,7 @@
   @include heading-face;
 
   font-size: rem(30);
-  letter-spacing: ls-em(0);
+  letter-spacing: ls-em(-1.5);
   line-height: 1.15;
   text-transform: none;
 }
@@ -175,6 +175,10 @@
   letter-spacing: ls-em(1.5);
   line-height: 1.6875;
   text-transform: none;
+
+  @include media-down(md) {
+    font-size: rem(18);
+  }
 }
 
 @mixin text-body-small {
@@ -206,7 +210,10 @@
   text-transform: uppercase;
 
   @include media-down(md) {
-    letter-spacing: ls-em(2);
+    font-size: rem(14);
+    letter-spacing: 1.16px;
+    line-height: rem(2);
+    font-weight: 500;
   }
 }
 

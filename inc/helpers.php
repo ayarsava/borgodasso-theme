@@ -262,12 +262,30 @@ function borgodasso_page_header_data(): ?array {
 		}
 	}
 
+	// Desktop image without mobile → reuse desktop on small screens.
+	// No desktop image → text layout (mobile image, if any, only below 768px).
 	if ( 'dual' === $layout ) {
-		if ( ! $image_primary || ! $image_secondary || ! $image_mobile ) {
-			return null;
+		$has_desktop = $image_primary > 0 && $image_secondary > 0;
+
+		if ( $has_desktop ) {
+			if ( $image_mobile <= 0 ) {
+				$image_mobile = $image_primary;
+			}
+		} else {
+			$layout          = 'text';
+			$image_id        = 0;
+			$image_primary   = 0;
+			$image_secondary = 0;
 		}
-	} elseif ( in_array( $layout, array( 'single', 'hero' ), true ) && ( ! $image_id || ! $image_mobile ) ) {
-		return null;
+	} elseif ( in_array( $layout, array( 'single', 'hero' ), true ) ) {
+		if ( $image_id > 0 ) {
+			if ( $image_mobile <= 0 ) {
+				$image_mobile = $image_id;
+			}
+		} else {
+			$layout   = 'text';
+			$image_id = 0;
+		}
 	}
 
 	$title = '';
@@ -291,7 +309,7 @@ function borgodasso_page_header_data(): ?array {
 		}
 	}
 
-	if ( 'text' === $layout && '' === $title && '' === $description ) {
+	if ( 'text' === $layout && '' === $title && '' === $description && $image_mobile <= 0 ) {
 		return null;
 	}
 
@@ -314,7 +332,10 @@ function borgodasso_page_header_data(): ?array {
 /**
  * Render a responsive page-header picture (desktop + optional mobile art direction).
  *
- * @param int    $desktop_id   Desktop attachment ID.
+ * Mobile-only: pass desktop_id 0 and a mobile_id — used when the header is
+ * coerced to text layout on desktop but still shows an image below 768px.
+ *
+ * @param int    $desktop_id   Desktop attachment ID (0 = mobile-only).
  * @param int    $mobile_id    Mobile attachment ID (0 = desktop only, no art-direction source).
  * @param string $alt_fallback Alt fallback when media library alt is empty.
  * @param string $img_class    Class for the img element.
@@ -327,7 +348,31 @@ function borgodasso_page_header_picture(
 	string $img_class = 'page-header__img',
 	string $mobile_size = 'borgodasso_page_header_sm'
 ): void {
+	// Mobile-only asset (text layout + mobile image, no desktop image).
 	if ( $desktop_id <= 0 ) {
+		if ( $mobile_id <= 0 ) {
+			return;
+		}
+
+		$alt = borgodasso_attachment_alt( $mobile_id, $alt_fallback );
+		$blur_open = borgodasso_blur_up_open( $mobile_id );
+
+		echo '<picture class="page-header__picture">';
+		echo wp_get_attachment_image(
+			$mobile_id,
+			$mobile_size,
+			false,
+			array(
+				'class'    => $img_class,
+				'loading'  => 'eager',
+				'decoding' => 'async',
+				'alt'      => $alt,
+				'sizes'    => '100vw',
+			)
+		);
+		echo '</picture>';
+		borgodasso_blur_up_close( $blur_open );
+
 		return;
 	}
 
@@ -342,7 +387,8 @@ function borgodasso_page_header_picture(
 
 	echo '<picture class="page-header__picture">';
 
-	if ( $mobile_id > 0 ) {
+	// Distinct mobile crop only — same ID as desktop needs no <source>.
+	if ( $mobile_id > 0 && $mobile_id !== $desktop_id ) {
 		$mobile_src = wp_get_attachment_image_src( $mobile_id, $mobile_size );
 
 		if ( is_array( $mobile_src ) ) {

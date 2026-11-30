@@ -173,14 +173,13 @@ export function prepareReveal(): void {
     return;
   }
 
+  // With a page header, keep every reveal target hidden until initReveal runs
+  // after the header entrance — otherwise above-the-fold sections pop in with
+  // no animation while the header is still waiting on fonts.
   const waitForPageHeader = Boolean(document.querySelector('[data-page-header]'));
 
   revealTargets().forEach((el) => {
-    // Shop under a page header is usually in-view on load — keep it hidden until
-    // initReveal runs after the header entrance (same cadence as page-builder).
-    const deferForHeader = waitForPageHeader && el.matches(SHOP_CATALOG_SELECTOR);
-
-    if (!deferForHeader && isInOrAboveViewport(el)) {
+    if (!waitForPageHeader && isInOrAboveViewport(el)) {
       el.classList.add(VISIBLE_CLASS);
     } else {
       el.classList.add(REVEAL_CLASS);
