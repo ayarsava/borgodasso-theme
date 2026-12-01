@@ -188,7 +188,9 @@ $nav-engine-bounce: cubic-bezier(0.34, 1.35, 0.64, 1);
     }
 
     @include media-down(lg) {
-      .product-pdp__summary-inner & {
+      .product-pdp__summary-inner &,
+      .amount,
+      .product-pdp .product-pdp__sale-price .woocommerce-Price-amount {
         @include text.body-face;
         font-size: 0.75rem !important;
         letter-spacing: 0.0765rem !important;
