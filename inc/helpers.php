@@ -234,6 +234,22 @@ function borgodasso_page_header_data(): ?array {
 		return null;
 	}
 
+	// Account / cart / checkout use contained shells and never render the
+	// marketing page header — if ACF is still enabled on those pages, treating
+	// them as has-page-header zeros site-main padding and can overlay the bar
+	// over the top of the content (especially visible on mobile).
+	if ( function_exists( 'is_account_page' ) && is_account_page() ) {
+		return null;
+	}
+
+	if ( function_exists( 'is_cart' ) && is_cart() ) {
+		return null;
+	}
+
+	if ( function_exists( 'is_checkout' ) && is_checkout() ) {
+		return null;
+	}
+
 	if ( function_exists( 'get_field' ) && false === get_field( 'page_header_enable', $post_id ) ) {
 		return null;
 	}
