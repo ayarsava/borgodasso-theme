@@ -75,15 +75,33 @@ $title_id  = 'cart-drawer-title';
 
 			<div class="cart-drawer__empty">
 				<p class="cart-drawer__empty-text">
-					<?php echo esc_html__( 'Il tuo carrello è vuoto.', 'borgodasso' ); ?>
+					<?php
+					echo esc_html(
+						function_exists( 'borgodasso_lang_text' )
+							? borgodasso_lang_text( 'Il tuo carrello è vuoto.', 'Your cart is empty.' )
+							: __( 'Il tuo carrello è vuoto.', 'borgodasso' )
+					);
+					?>
 					<br>
-					<?php echo esc_html__( 'Aggiungi il tuo primo prodotto.', 'borgodasso' ); ?>
+					<?php
+					echo esc_html(
+						function_exists( 'borgodasso_lang_text' )
+							? borgodasso_lang_text( 'Aggiungi il tuo primo prodotto.', 'Add your first product.' )
+							: __( 'Aggiungi il tuo primo prodotto.', 'borgodasso' )
+					);
+					?>
 				</p>
 			</div>
 
 			<p class="cart-drawer__empty-actions">
 					<a class="cart-drawer__button account-button" href="<?php echo esc_url( $shop_url ); ?>">
-						<?php echo esc_html__( 'Vai allo shop', 'borgodasso' ); ?>
+						<?php
+						echo esc_html(
+							function_exists( 'borgodasso_lang_text' )
+								? borgodasso_lang_text( 'Vai allo shop', 'Visit the shop' )
+								: __( 'Vai allo shop', 'borgodasso' )
+						);
+						?>
 					</a>
 				</p>
 		<?php else : ?>

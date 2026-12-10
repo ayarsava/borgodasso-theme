@@ -12,20 +12,28 @@ defined( 'ABSPATH' ) || exit;
 do_action( 'woocommerce_before_reset_password_form' );
 
 $min_length = borgodasso_account_password_min_length();
+
+// Guest reset form is TP-unreachable (admins never see it while logged in).
+$title_text       = function_exists( 'borgodasso_lang_text' ) ? borgodasso_lang_text( 'Reimposta la password', 'Reset password' ) : __( 'Reimposta la password', 'borgodasso' );
+$note_text        = function_exists( 'borgodasso_lang_text' ) ? borgodasso_lang_text( 'Inserisci una nuova password qui sotto.', 'Enter a new password below.' ) : __( 'Inserisci una nuova password qui sotto.', 'borgodasso' );
+$new_password     = function_exists( 'borgodasso_lang_text' ) ? borgodasso_lang_text( 'Nuova password', 'New password' ) : __( 'Nuova password', 'borgodasso' );
+$save_label       = function_exists( 'borgodasso_lang_text' ) ? borgodasso_lang_text( 'Salva', 'Save' ) : __( 'Salva', 'borgodasso' );
+$show_password    = function_exists( 'borgodasso_account_show_password_label' ) ? borgodasso_account_show_password_label() : __( 'Mostra password', 'borgodasso' );
+$hide_password    = function_exists( 'borgodasso_account_hide_password_label' ) ? borgodasso_account_hide_password_label() : __( 'Nascondi password', 'borgodasso' );
 ?>
 
 <div class="account account--logged-out">
 	<div class="account__inner">
 		<div class="account__content">
 			<section class="account-section account-auth__reset" aria-labelledby="account-reset-title">
-				<h2 id="account-reset-title" class="account-section__title"><?php echo esc_html__( 'Reimposta la password', 'borgodasso' ); ?></h2>
+				<h2 id="account-reset-title" class="account-section__title"><?php echo esc_html( $title_text ); ?></h2>
 
 				<form method="post" class="woocommerce-ResetPassword lost_reset_password account-form">
 
-					<p class="account-form__note"><?php echo esc_html__( 'Inserisci una nuova password qui sotto.', 'borgodasso' ); ?></p>
+					<p class="account-form__note"><?php echo esc_html( $note_text ); ?></p>
 
 					<p class="account-field form-row account-field--password">
-						<label class="account-field__label" for="password_1"><?php echo esc_html__( 'Nuova password', 'borgodasso' ); ?></label>
+						<label class="account-field__label" for="password_1"><?php echo esc_html( $new_password ); ?></label>
 						<span class="account-field__control">
 							<input
 								type="password"
@@ -44,9 +52,9 @@ $min_length = borgodasso_account_password_min_length();
 								type="button"
 								class="account-field__toggle"
 								data-account-password-toggle
-								data-label-show="<?php esc_attr_e( 'Mostra password', 'borgodasso' ); ?>"
-								data-label-hide="<?php esc_attr_e( 'Nascondi password', 'borgodasso' ); ?>"
-								aria-label="<?php esc_attr_e( 'Mostra password', 'borgodasso' ); ?>"
+								data-label-show="<?php echo esc_attr( $show_password ); ?>"
+								data-label-hide="<?php echo esc_attr( $hide_password ); ?>"
+								aria-label="<?php echo esc_attr( $show_password ); ?>"
 							>
 								<span class="account-field__toggle-icon account-field__toggle-icon--masked" aria-hidden="true">
 									<?php
@@ -85,8 +93,8 @@ $min_length = borgodasso_account_password_min_length();
 
 					<p class="account-form__actions">
 						<input type="hidden" name="wc_reset_password" value="true" />
-						<button type="submit" class="<?php echo esc_attr( borgodasso_account_button_class() ); ?>" value="<?php esc_attr_e( 'Salva', 'borgodasso' ); ?>">
-							<?php echo esc_html__( 'Salva', 'borgodasso' ); ?>
+						<button type="submit" class="<?php echo esc_attr( borgodasso_account_button_class() ); ?>" value="<?php echo esc_attr( $save_label ); ?>">
+							<?php echo esc_html( $save_label ); ?>
 						</button>
 					</p>
 

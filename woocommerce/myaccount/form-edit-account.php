@@ -17,6 +17,13 @@ defined( 'ABSPATH' ) || exit;
 do_action( 'woocommerce_before_edit_account_form' );
 
 $phone = (string) get_user_meta( get_current_user_id(), 'billing_phone', true );
+
+$show_password = function_exists( 'borgodasso_account_show_password_label' )
+	? borgodasso_account_show_password_label()
+	: __( 'Mostra password', 'borgodasso' );
+$hide_password = function_exists( 'borgodasso_account_hide_password_label' )
+	? borgodasso_account_hide_password_label()
+	: __( 'Nascondi password', 'borgodasso' );
 ?>
 
 <form class="woocommerce-EditAccountForm edit-account account-form" action="" method="post" <?php do_action( 'woocommerce_edit_account_form_tag' ); ?> >
@@ -77,9 +84,9 @@ $phone = (string) get_user_meta( get_current_user_id(), 'billing_phone', true );
 					type="button"
 					class="account-field__toggle"
 					data-account-password-toggle
-					data-label-show="<?php esc_attr_e( 'Mostra password', 'borgodasso' ); ?>"
-					data-label-hide="<?php esc_attr_e( 'Nascondi password', 'borgodasso' ); ?>"
-					aria-label="<?php esc_attr_e( 'Mostra password', 'borgodasso' ); ?>"
+					data-label-show="<?php echo esc_attr( $show_password ); ?>"
+					data-label-hide="<?php echo esc_attr( $hide_password ); ?>"
+					aria-label="<?php echo esc_attr( $show_password ); ?>"
 				>
 					<span class="account-field__toggle-icon account-field__toggle-icon--masked" aria-hidden="true">
 						<?php
@@ -126,9 +133,9 @@ $phone = (string) get_user_meta( get_current_user_id(), 'billing_phone', true );
 					type="button"
 					class="account-field__toggle"
 					data-account-password-toggle
-					data-label-show="<?php esc_attr_e( 'Mostra password', 'borgodasso' ); ?>"
-					data-label-hide="<?php esc_attr_e( 'Nascondi password', 'borgodasso' ); ?>"
-					aria-label="<?php esc_attr_e( 'Mostra password', 'borgodasso' ); ?>"
+					data-label-show="<?php echo esc_attr( $show_password ); ?>"
+					data-label-hide="<?php echo esc_attr( $hide_password ); ?>"
+					aria-label="<?php echo esc_attr( $show_password ); ?>"
 				>
 					<span class="account-field__toggle-icon account-field__toggle-icon--masked" aria-hidden="true">
 						<?php

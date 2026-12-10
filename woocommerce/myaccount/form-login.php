@@ -57,14 +57,29 @@ $last_name_value  = ( ! empty( $_POST['account_last_name'] ) && is_string( $_POS
 
 							<?php do_action( 'woocommerce_register_form_start' ); ?>
 
+							<?php
+							// Guest auth forms are TP-unreachable (admins never see them while logged in).
+							$first_name_label = function_exists( 'borgodasso_lang_text' )
+								? borgodasso_lang_text( 'Nome', 'First name' )
+								: __( 'Nome', 'borgodasso' );
+							$last_name_label  = function_exists( 'borgodasso_lang_text' )
+								? borgodasso_lang_text( 'Cognome', 'Last name' )
+								: __( 'Cognome', 'borgodasso' );
+							$show_password   = function_exists( 'borgodasso_account_show_password_label' )
+								? borgodasso_account_show_password_label()
+								: __( 'Mostra password', 'borgodasso' );
+							$hide_password   = function_exists( 'borgodasso_account_hide_password_label' )
+								? borgodasso_account_hide_password_label()
+								: __( 'Nascondi password', 'borgodasso' );
+							?>
 							<p class="account-field form-row">
-								<label class="account-field__label" for="reg_account_first_name"><?php echo esc_html__( 'Nome', 'borgodasso' ); ?></label>
-								<input type="text" class="account-field__input woocommerce-Input input-text" name="account_first_name" id="reg_account_first_name" autocomplete="given-name" placeholder="<?php esc_attr_e( 'Nome', 'borgodasso' ); ?>" value="<?php echo esc_attr( $first_name_value ); ?>" required aria-required="true" />
+								<label class="account-field__label" for="reg_account_first_name"><?php echo esc_html( $first_name_label ); ?></label>
+								<input type="text" class="account-field__input woocommerce-Input input-text" name="account_first_name" id="reg_account_first_name" autocomplete="given-name" placeholder="<?php echo esc_attr( $first_name_label ); ?>" value="<?php echo esc_attr( $first_name_value ); ?>" required aria-required="true" />
 							</p>
 
 							<p class="account-field form-row">
-								<label class="account-field__label" for="reg_account_last_name"><?php echo esc_html__( 'Cognome', 'borgodasso' ); ?></label>
-								<input type="text" class="account-field__input woocommerce-Input input-text" name="account_last_name" id="reg_account_last_name" autocomplete="family-name" placeholder="<?php esc_attr_e( 'Cognome', 'borgodasso' ); ?>" value="<?php echo esc_attr( $last_name_value ); ?>" required aria-required="true" />
+								<label class="account-field__label" for="reg_account_last_name"><?php echo esc_html( $last_name_label ); ?></label>
+								<input type="text" class="account-field__input woocommerce-Input input-text" name="account_last_name" id="reg_account_last_name" autocomplete="family-name" placeholder="<?php echo esc_attr( $last_name_label ); ?>" value="<?php echo esc_attr( $last_name_value ); ?>" required aria-required="true" />
 							</p>
 
 							<?php if ( 'no' === get_option( 'woocommerce_registration_generate_username' ) ) : ?>
@@ -100,9 +115,9 @@ $last_name_value  = ( ! empty( $_POST['account_last_name'] ) && is_string( $_POS
 											type="button"
 											class="account-field__toggle"
 											data-account-password-toggle
-											data-label-show="<?php esc_attr_e( 'Mostra password', 'borgodasso' ); ?>"
-											data-label-hide="<?php esc_attr_e( 'Nascondi password', 'borgodasso' ); ?>"
-											aria-label="<?php esc_attr_e( 'Mostra password', 'borgodasso' ); ?>"
+											data-label-show="<?php echo esc_attr( $show_password ); ?>"
+											data-label-hide="<?php echo esc_attr( $hide_password ); ?>"
+											aria-label="<?php echo esc_attr( $show_password ); ?>"
 										>
 											<span class="account-field__toggle-icon account-field__toggle-icon--masked" aria-hidden="true">
 												<?php
@@ -133,7 +148,16 @@ $last_name_value  = ( ! empty( $_POST['account_last_name'] ) && is_string( $_POS
 									</span>
 								</p>
 							<?php else : ?>
-								<p class="account-form__note"><?php echo esc_html__( 'Un link per impostare la password verrà inviato al tuo indirizzo email.', 'borgodasso' ); ?></p>
+								<p class="account-form__note"><?php
+									echo esc_html(
+										function_exists( 'borgodasso_lang_text' )
+											? borgodasso_lang_text(
+												'Un link per impostare la password verrà inviato al tuo indirizzo email.',
+												'A link to set your password will be sent to your email address.'
+											)
+											: __( 'Un link per impostare la password verrà inviato al tuo indirizzo email.', 'borgodasso' )
+									);
+								?></p>
 							<?php endif; ?>
 
 							<?php do_action( 'woocommerce_register_form' ); ?>
@@ -168,6 +192,15 @@ $last_name_value  = ( ! empty( $_POST['account_last_name'] ) && is_string( $_POS
 
 							<?php do_action( 'woocommerce_login_form_start' ); ?>
 
+							<?php
+							$show_password = function_exists( 'borgodasso_account_show_password_label' )
+								? borgodasso_account_show_password_label()
+								: __( 'Mostra password', 'borgodasso' );
+							$hide_password = function_exists( 'borgodasso_account_hide_password_label' )
+								? borgodasso_account_hide_password_label()
+								: __( 'Nascondi password', 'borgodasso' );
+							?>
+
 							<p class="account-field form-row">
 								<label class="account-field__label" for="username"><?php echo esc_html__( 'Email', 'borgodasso' ); ?></label>
 								<input type="text" class="account-field__input woocommerce-Input input-text" name="username" id="username" autocomplete="username" placeholder="<?php esc_attr_e( 'Email', 'borgodasso' ); ?>" value="<?php echo esc_attr( $username_value ); ?>" required aria-required="true" />
@@ -181,9 +214,9 @@ $last_name_value  = ( ! empty( $_POST['account_last_name'] ) && is_string( $_POS
 										type="button"
 										class="account-field__toggle"
 										data-account-password-toggle
-										data-label-show="<?php esc_attr_e( 'Mostra password', 'borgodasso' ); ?>"
-										data-label-hide="<?php esc_attr_e( 'Nascondi password', 'borgodasso' ); ?>"
-										aria-label="<?php esc_attr_e( 'Mostra password', 'borgodasso' ); ?>"
+										data-label-show="<?php echo esc_attr( $show_password ); ?>"
+										data-label-hide="<?php echo esc_attr( $hide_password ); ?>"
+										aria-label="<?php echo esc_attr( $show_password ); ?>"
 									>
 										<span class="account-field__toggle-icon account-field__toggle-icon--masked" aria-hidden="true">
 											<?php
@@ -223,13 +256,27 @@ $last_name_value  = ( ! empty( $_POST['account_last_name'] ) && is_string( $_POS
 								</button>
 							</p>
 
+							<?php
+							$forgot_password = function_exists( 'borgodasso_lang_text' )
+								? borgodasso_lang_text( 'Password dimenticata?', 'Forgot password?' )
+								: __( 'Password dimenticata?', 'borgodasso' );
+							$or_prefer       = function_exists( 'borgodasso_lang_text' )
+								? borgodasso_lang_text( 'O se preferisci', 'Or if you prefer' )
+								: __( 'O se preferisci', 'borgodasso' );
+							$google_label    = function_exists( 'borgodasso_lang_text' )
+								? borgodasso_lang_text( 'Accedi con Google', 'Sign in with Google' )
+								: __( 'Accedi con Google', 'borgodasso' );
+							$google_pending  = function_exists( 'borgodasso_lang_text' )
+								? borgodasso_lang_text( 'Accesso Google in arrivo', 'Google sign-in coming soon' )
+								: __( 'Accesso Google in arrivo', 'borgodasso' );
+							?>
 							<p class="account-form__links">
 								<?php if ( $registration_enabled ) : ?>
 									<a href="<?php echo esc_url( $register_url ); ?>"><?php echo esc_html__( 'Crea un account', 'borgodasso' ); ?></a>
 								<?php else : ?>
 									<span></span>
 								<?php endif; ?>
-								<a href="<?php echo esc_url( wp_lostpassword_url() ); ?>"><?php echo esc_html__( 'Password dimenticata?', 'borgodasso' ); ?></a>
+								<a href="<?php echo esc_url( wp_lostpassword_url() ); ?>"><?php echo esc_html( $forgot_password ); ?></a>
 							</p>
 
 							<?php do_action( 'woocommerce_login_form_end' ); ?>
@@ -237,7 +284,7 @@ $last_name_value  = ( ! empty( $_POST['account_last_name'] ) && is_string( $_POS
 						</form>
 
 						<div class="account-form__divider" role="separator">
-							<span><?php echo esc_html__( 'O se preferisci', 'borgodasso' ); ?></span>
+							<span><?php echo esc_html( $or_prefer ); ?></span>
 						</div>
 
 						<?php if ( $google_enabled ) : ?>
@@ -251,7 +298,7 @@ $last_name_value  = ( ! empty( $_POST['account_last_name'] ) && is_string( $_POS
 									)
 								);
 								?>
-								<span><?php echo esc_html__( 'Accedi con Google', 'borgodasso' ); ?></span>
+								<span><?php echo esc_html( $google_label ); ?></span>
 							</a>
 						<?php else : ?>
 							<?php // Enabled once Google OAuth constants are set (see woocommerce/README.md). ?>
@@ -260,7 +307,7 @@ $last_name_value  = ( ! empty( $_POST['account_last_name'] ) && is_string( $_POS
 								class="<?php echo esc_attr( borgodasso_account_button_class( 'account-button--outline account-button--google account-button--pending' ) ); ?>"
 								disabled
 								aria-disabled="true"
-								title="<?php esc_attr_e( 'Accesso Google in arrivo', 'borgodasso' ); ?>"
+								title="<?php echo esc_attr( $google_pending ); ?>"
 							>
 								<?php
 								borgodasso_template(
@@ -271,7 +318,7 @@ $last_name_value  = ( ! empty( $_POST['account_last_name'] ) && is_string( $_POS
 									)
 								);
 								?>
-								<span><?php echo esc_html__( 'Accedi con Google', 'borgodasso' ); ?></span>
+								<span><?php echo esc_html( $google_label ); ?></span>
 							</button>
 						<?php endif; ?>
 					</section>

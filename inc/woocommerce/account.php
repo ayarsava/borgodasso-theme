@@ -285,11 +285,21 @@ function borgodasso_validate_registration_names( string $username, string $email
 	$last  = borgodasso_registration_posted_name( 'last' );
 
 	if ( '' === $first ) {
-		$errors->add( 'account_first_name_error', __( 'Inserisci il tuo nome.', 'borgodasso' ) );
+		$errors->add(
+			'account_first_name_error',
+			function_exists( 'borgodasso_lang_text' )
+				? borgodasso_lang_text( 'Inserisci il tuo nome.', 'Please enter your first name.' )
+				: __( 'Inserisci il tuo nome.', 'borgodasso' )
+		);
 	}
 
 	if ( '' === $last ) {
-		$errors->add( 'account_last_name_error', __( 'Inserisci il tuo cognome.', 'borgodasso' ) );
+		$errors->add(
+			'account_last_name_error',
+			function_exists( 'borgodasso_lang_text' )
+				? borgodasso_lang_text( 'Inserisci il tuo cognome.', 'Please enter your last name.' )
+				: __( 'Inserisci il tuo cognome.', 'borgodasso' )
+		);
 	}
 }
 add_action( 'woocommerce_register_post', 'borgodasso_validate_registration_names', 10, 3 );
@@ -334,10 +344,33 @@ function borgodasso_account_password_min_length(): int {
 }
 
 /**
- * User-facing min-length message (IT source; TranslatePress → EN).
+ * User-facing min-length message (IT default; EN via locale — guest forms are TP-unreachable).
  */
 function borgodasso_account_password_min_message(): string {
-	return __( 'La password deve essere lunga almeno 10 caratteri.', 'borgodasso' );
+	return function_exists( 'borgodasso_lang_text' )
+		? borgodasso_lang_text(
+			'La password deve essere lunga almeno 10 caratteri.',
+			'Password must be at least 10 characters long.'
+		)
+		: __( 'La password deve essere lunga almeno 10 caratteri.', 'borgodasso' );
+}
+
+/**
+ * Show-password control label (guest auth forms are TP-unreachable).
+ */
+function borgodasso_account_show_password_label(): string {
+	return function_exists( 'borgodasso_lang_text' )
+		? borgodasso_lang_text( 'Mostra password', 'Show password' )
+		: __( 'Mostra password', 'borgodasso' );
+}
+
+/**
+ * Hide-password control label (guest auth forms are TP-unreachable).
+ */
+function borgodasso_account_hide_password_label(): string {
+	return function_exists( 'borgodasso_lang_text' )
+		? borgodasso_lang_text( 'Nascondi password', 'Hide password' )
+		: __( 'Nascondi password', 'borgodasso' );
 }
 
 /**

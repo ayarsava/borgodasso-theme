@@ -122,6 +122,14 @@ function borgodasso_is_english(): bool {
 }
 
 /**
+ * Bilingual front-end copy when TranslatePress cannot reach the view
+ * (e.g. logged-out My Account forms: admins never see them while editing).
+ */
+function borgodasso_lang_text( string $italian, string $english ): string {
+	return borgodasso_is_english() ? $english : $italian;
+}
+
+/**
  * Language switcher links for the mobile menu (TranslatePress when available).
  *
  * @return array<int, array{code: string, label: string, url: string, current: bool}>
