@@ -172,6 +172,26 @@ $cart-drawer-ease: cubic-bezier(0.19, 1, 0.22, 1);
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     padding: 0;
+    // Thin muted thumb on a transparent track — no white gutter stripe.
+    scrollbar-width: thin;
+    scrollbar-color: rgba($color-black, 0.28) transparent;
+
+    &::-webkit-scrollbar {
+      width: rem(4);
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background-color: rgba($color-black, 0.28);
+      border-radius: rem(999);
+    }
+
+    &::-webkit-scrollbar-thumb:hover {
+      background-color: rgba($color-black, 0.42);
+    }
   }
 
   &__list {
