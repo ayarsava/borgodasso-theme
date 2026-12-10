@@ -99,3 +99,7 @@ if (document.querySelector('[data-billing-same], .checkout-layout')) {
 if (document.querySelector('[data-pay-once]')) {
   void import('./modules/pay-once').then((mod) => mod.initPayOnce());
 }
+
+if (document.querySelector('[data-order-payment-poll]')) {
+  void import('./modules/order-payment-poll').then((mod) => mod.initOrderPaymentPoll());
+}

@@ -89,7 +89,8 @@
       "assets/js/modules/cart-drawer.ts",
       "assets/js/modules/wc-notices.ts",
       "assets/js/modules/checkout.ts",
-      "assets/js/modules/pay-once.ts"
+      "assets/js/modules/pay-once.ts",
+      "assets/js/modules/order-payment-poll.ts"
     ],
     "css": [
       "assets/main.css"
@@ -180,6 +181,12 @@
     "file": "assets/nav.js",
     "name": "nav",
     "src": "assets/js/modules/nav.ts",
+    "isDynamicEntry": true
+  },
+  "assets/js/modules/order-payment-poll.ts": {
+    "file": "assets/order-payment-poll.js",
+    "name": "order-payment-poll",
+    "src": "assets/js/modules/order-payment-poll.ts",
     "isDynamicEntry": true
   },
   "assets/js/modules/page-header.ts": {

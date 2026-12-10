@@ -477,9 +477,10 @@ function borgodasso_order_maybe_mark_payment_submitted( WC_Order $order ): void 
  * Cached Stripe PaymentIntent status for a pending order (refreshed every 5 minutes).
  *
  * @param WC_Order $order Order.
+ * @param bool     $force Bypass the short-lived cache (used while polling).
  * @return string Stripe status slug, or empty when unknown / unavailable.
  */
-function borgodasso_order_get_stripe_intent_status( WC_Order $order ): string {
+function borgodasso_order_get_stripe_intent_status( WC_Order $order, bool $force = false ): string {
 	if ( ! borgodasso_order_is_stripe( $order ) || ! class_exists( 'WC_Stripe_API' ) ) {
 		return '';
 	}
@@ -491,7 +492,7 @@ function borgodasso_order_get_stripe_intent_status( WC_Order $order ): string {
 
 	$cached    = (string) $order->get_meta( '_borgodasso_stripe_intent_status' );
 	$cached_at = (int) $order->get_meta( '_borgodasso_stripe_intent_status_at' );
-	$fresh     = $cached_at > 0 && ( time() - $cached_at ) < ( 5 * MINUTE_IN_SECONDS );
+	$fresh     = ! $force && $cached_at > 0 && ( time() - $cached_at ) < ( 5 * MINUTE_IN_SECONDS );
 
 	if ( $fresh && '' !== $cached ) {
 		return $cached;
@@ -513,6 +514,173 @@ function borgodasso_order_get_stripe_intent_status( WC_Order $order ): string {
 	$order->save();
 
 	return $status;
+}
+
+/**
+ * When Stripe already captured/authorized but WC is still Pending (webhook lag),
+ * finish the order via the Stripe gateway so the thank-you / view-order UI can advance.
+ *
+ * @param WC_Order $order Order.
+ * @param bool     $force_intent_refresh Force a live Stripe intent lookup.
+ * @return bool True when the order no longer needs payment after this attempt.
+ */
+function borgodasso_order_maybe_sync_paid_stripe_order( WC_Order $order, bool $force_intent_refresh = false ): bool {
+	if ( ! $order->needs_payment() || ! borgodasso_order_is_stripe( $order ) ) {
+		return ! $order->needs_payment();
+	}
+
+	$intent_status = borgodasso_order_get_stripe_intent_status( $order, $force_intent_refresh );
+	if ( ! in_array( $intent_status, array( 'succeeded', 'requires_capture' ), true ) ) {
+		return false;
+	}
+
+	$payment_method = (string) $order->get_payment_method();
+	$gateway        = null;
+
+	if ( function_exists( 'WC' ) && WC()->payment_gateways() ) {
+		$gateways = WC()->payment_gateways()->payment_gateways();
+		if ( isset( $gateways[ $payment_method ] ) ) {
+			$gateway = $gateways[ $payment_method ];
+		}
+	}
+
+	$used_gateway_verify = false;
+
+	if ( $gateway && is_object( $gateway ) && method_exists( $gateway, 'verify_intent_after_checkout' ) ) {
+		$used_gateway_verify = true;
+		try {
+			$gateway->verify_intent_after_checkout( $order );
+		} catch ( Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Leave order pending; webhook / retry can recover.
+			return false;
+		}
+	}
+
+	// Fresh instance — verify_intent / webhooks may have updated status.
+	$order = wc_get_order( $order->get_id() );
+	if ( ! $order instanceof WC_Order ) {
+		return false;
+	}
+
+	// No Stripe verify helper available — complete from the confirmed intent ourselves.
+	if ( ! $used_gateway_verify && $order->needs_payment() ) {
+		$txn = (string) $order->get_transaction_id();
+		if ( '' === $txn ) {
+			$txn = borgodasso_order_stripe_intent_id( $order );
+		}
+		$order->payment_complete( $txn );
+		$order = wc_get_order( $order->get_id() );
+	}
+
+	return $order instanceof WC_Order && ! $order->needs_payment();
+}
+
+/**
+ * Sync Stripe-paid pending orders on thank-you / view-order before the template renders.
+ */
+function borgodasso_order_sync_stripe_on_order_view(): void {
+	if ( ! function_exists( 'is_wc_endpoint_url' ) ) {
+		return;
+	}
+
+	$order = null;
+
+	if ( function_exists( 'is_order_received_page' ) && is_order_received_page() ) {
+		$order_id = absint( get_query_var( 'order-received' ) );
+		$order    = $order_id > 0 ? wc_get_order( $order_id ) : false;
+	} elseif ( is_wc_endpoint_url( 'view-order' ) ) {
+		$order_id = absint( get_query_var( 'view-order' ) );
+		$order    = $order_id > 0 ? wc_get_order( $order_id ) : false;
+	}
+
+	if ( ! $order instanceof WC_Order || ! $order->needs_payment() ) {
+		return;
+	}
+
+	// Guests on thank-you must present a matching order key.
+	if ( function_exists( 'is_order_received_page' ) && is_order_received_page() && ! is_user_logged_in() ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public thank-you key check.
+		$key = isset( $_GET['key'] ) ? wc_clean( wp_unslash( (string) $_GET['key'] ) ) : '';
+		if ( '' === $key || ! hash_equals( $order->get_order_key(), $key ) ) {
+			return;
+		}
+	}
+
+	if ( is_wc_endpoint_url( 'view-order' ) ) {
+		$user_id = (int) $order->get_user_id();
+		if ( $user_id <= 0 || get_current_user_id() !== $user_id ) {
+			return;
+		}
+	}
+
+	borgodasso_order_maybe_sync_paid_stripe_order( $order, true );
+}
+add_action( 'template_redirect', 'borgodasso_order_sync_stripe_on_order_view', 8 );
+
+/**
+ * AJAX: payment readiness for post-checkout polling.
+ */
+function borgodasso_ajax_order_payment_status(): void {
+	$order_id = isset( $_REQUEST['order_id'] ) ? absint( wp_unslash( $_REQUEST['order_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Order key authenticates.
+	$key      = isset( $_REQUEST['key'] ) ? wc_clean( wp_unslash( (string) $_REQUEST['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+	if ( $order_id <= 0 || '' === $key ) {
+		wp_send_json_error( array( 'message' => 'Invalid order' ), 400 );
+	}
+
+	$order = wc_get_order( $order_id );
+	if ( ! $order instanceof WC_Order || ! hash_equals( $order->get_order_key(), $key ) ) {
+		wp_send_json_error( array( 'message' => 'Invalid order' ), 403 );
+	}
+
+	if ( $order->needs_payment() ) {
+		borgodasso_order_maybe_sync_paid_stripe_order( $order, true );
+		$order = wc_get_order( $order_id );
+	}
+
+	if ( ! $order instanceof WC_Order ) {
+		wp_send_json_error( array( 'message' => 'Invalid order' ), 500 );
+	}
+
+	$state = borgodasso_order_payment_ui_state( $order );
+
+	// Reload when paid (stepper) or when Stripe clearly needs a retry (Paga ora).
+	// Keep polling only while still in-flight (`processing`).
+	wp_send_json_success(
+		array(
+			'ready'  => in_array( $state, array( 'none', 'pay' ), true ),
+			'state'  => $state,
+			'status' => $order->get_status(),
+			'reload' => $order->get_view_order_url(),
+		)
+	);
+}
+add_action( 'wc_ajax_borgodasso_order_payment_status', 'borgodasso_ajax_order_payment_status' );
+add_action( 'wc_ajax_nopriv_borgodasso_order_payment_status', 'borgodasso_ajax_order_payment_status' );
+
+/**
+ * HTML data attributes that enable client-side payment-status polling.
+ *
+ * @param WC_Order $order Order.
+ */
+function borgodasso_order_payment_poll_attrs( WC_Order $order ): string {
+	if ( ! class_exists( 'WC_AJAX' ) ) {
+		return '';
+	}
+
+	$url = \WC_AJAX::get_endpoint( 'borgodasso_order_payment_status' );
+	$url = add_query_arg(
+		array(
+			'order_id' => $order->get_id(),
+			'key'      => $order->get_order_key(),
+		),
+		$url
+	);
+
+	return sprintf(
+		' data-order-payment-poll="%s" data-order-payment-reload="%s"',
+		esc_url( $url ),
+		esc_url( $order->get_view_order_url() )
+	);
 }
 
 /**

@@ -148,7 +148,15 @@ $status_slug  = $order->get_status();
 			?>
 		</div>
 	<?php elseif ( 'processing' === $pay_state ) : ?>
-		<p class="account-order__pay-status" role="status">
+		<p
+			class="account-order__pay-status"
+			role="status"
+			<?php
+			echo function_exists( 'borgodasso_order_payment_poll_attrs' )
+				? borgodasso_order_payment_poll_attrs( $order ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside helper.
+				: '';
+			?>
+		>
 			<?php
 			echo esc_html(
 				function_exists( 'borgodasso_order_payment_status_label' )
