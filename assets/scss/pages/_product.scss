@@ -1056,6 +1056,18 @@ $product-info-panel-duration-close: 0.95s;
     @include media-down(lg) {
       font-size: rem(22);
     }
+
+    @include media-down(md) {
+      font-size: rem(28);
+      margin-bottom: 1rem;
+    }
+  }
+
+  &__meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
   }
 
   &__format {
@@ -1064,6 +1076,10 @@ $product-info-panel-duration-close: 0.95s;
     font-size: rem(17);
     letter-spacing: text.ls-em(0.4);
     line-height: 1;
+  }
+
+  &__format-label--short {
+    display: none;
   }
 
   &__price {
@@ -1076,6 +1092,52 @@ $product-info-panel-duration-close: 0.95s;
     del {
       opacity: 0.55;
       margin-right: 0.35em;
+    }
+  }
+
+  @include media-down(md) {
+    &__meta {
+      @include text.text-button;
+
+      flex-flow: row wrap;
+      justify-content: center;
+      align-items: baseline;
+      column-gap: 0.35em;
+      row-gap: 0.2em;
+      color: inherit;
+    }
+
+    &__format,
+    &__price {
+      margin: 0;
+      font: inherit;
+      letter-spacing: inherit;
+      line-height: inherit;
+      text-transform: inherit;
+    }
+
+    &__format-label--full {
+      display: none;
+    }
+
+    &__format-label--short {
+      display: inline;
+    }
+
+    &__format:has(+ .product-card__price)::after {
+      content: "–";
+      margin-left: 0.35em;
+    }
+
+    &__price-prefix {
+      display: none;
+    }
+
+    &__price .amount,
+    &__price .woocommerce-Price-amount,
+    &__price .woocommerce-Price-currencySymbol {
+      font: inherit;
+      letter-spacing: inherit;
     }
   }
 }

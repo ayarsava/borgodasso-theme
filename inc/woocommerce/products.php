@@ -195,6 +195,26 @@ function borgodasso_product_sale_format_label( $product = null ): string {
 }
 
 /**
+ * Compact shop / catalog sale-format label for small cards.
+ *
+ * @param WC_Product|null $product Product or variation.
+ */
+function borgodasso_product_sale_format_label_short( $product = null ): string {
+	$product = $product instanceof WC_Product ? $product : ( function_exists( 'wc_get_product' ) ? wc_get_product( get_the_ID() ) : null );
+	if ( ! $product ) {
+		return '';
+	}
+
+	$category = borgodasso_product_shop_category_slug( borgodasso_product_catalog_parent( $product ) );
+
+	return match ( $category ) {
+		'vino', 'olio' => __( 'Cassa da 6', 'borgodasso' ),
+		'pasta', 'legumi' => __( 'Set da 3', 'borgodasso' ),
+		default => '',
+	};
+}
+
+/**
  * Cart / checkout / PDP sale-format detail.
  *
  * Hardcoded pattern + unit size from variation / formato_display.
@@ -263,8 +283,8 @@ function borgodasso_product_catalog_price_html( WC_Product $product ): string {
 		if ( '' !== $min && is_numeric( $min ) && (string) $min !== (string) $max ) {
 			return wp_kses_post(
 				sprintf(
-					/* translators: %s: formatted minimum price */
-					__( 'A partire da %s', 'borgodasso' ),
+					'<span class="product-card__price-prefix">%s</span> %s',
+					esc_html__( 'A partire da', 'borgodasso' ),
 					wc_price( (float) $min )
 				)
 			);

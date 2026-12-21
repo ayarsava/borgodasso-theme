@@ -30,8 +30,9 @@ if ( array() === $products ) {
 		$product_id   = $catalog_product->get_id();
 		$permalink    = get_permalink( $product_id );
 		$title        = $catalog_product->get_name();
-		$format_label = borgodasso_product_sale_format_label( $catalog_product );
-		$price_html   = borgodasso_product_catalog_price_html( $catalog_product );
+		$format_label       = borgodasso_product_sale_format_label( $catalog_product );
+		$format_label_short = borgodasso_product_sale_format_label_short( $catalog_product );
+		$price_html         = borgodasso_product_catalog_price_html( $catalog_product );
 		$image_id     = (int) $catalog_product->get_image_id();
 		$image_alt    = $image_id ? (string) get_post_meta( $image_id, '_wp_attachment_image_alt', true ) : '';
 		if ( '' === $image_alt ) {
@@ -108,12 +109,21 @@ if ( array() === $products ) {
 
 				<span class="product-card__title"><?php echo esc_html( $title ); ?></span>
 
-				<?php if ( '' !== $format_label ) : ?>
-					<span class="product-card__format"><?php echo esc_html( $format_label ); ?></span>
-				<?php endif; ?>
+				<?php if ( '' !== $format_label || '' !== $price_html ) : ?>
+					<span class="product-card__meta">
+						<?php if ( '' !== $format_label ) : ?>
+							<span class="product-card__format">
+								<span class="product-card__format-label product-card__format-label--full"><?php echo esc_html( $format_label ); ?></span>
+								<?php if ( '' !== $format_label_short ) : ?>
+									<span class="product-card__format-label product-card__format-label--short"><?php echo esc_html( $format_label_short ); ?></span>
+								<?php endif; ?>
+							</span>
+						<?php endif; ?>
 
-				<?php if ( '' !== $price_html ) : ?>
-					<span class="product-card__price"><?php echo wp_kses_post( $price_html ); ?></span>
+						<?php if ( '' !== $price_html ) : ?>
+							<span class="product-card__price"><?php echo wp_kses_post( $price_html ); ?></span>
+						<?php endif; ?>
+					</span>
 				<?php endif; ?>
 			</a>
 		</li>
