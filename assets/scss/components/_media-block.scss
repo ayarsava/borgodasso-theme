@@ -310,7 +310,9 @@ $media-block-reveal-stagger: 0.12s;
   }
 
   &__actions {
-    margin-top: var(--space-xs);
+    @include media-up(md) {
+      margin-top: var(--space-xs);
+    }
   }
 
   &__cta.btn--ghost {
