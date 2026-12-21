@@ -20,6 +20,11 @@
     margin: 0 0 var(--space-xs);
     text-transform: none;
     color: $color-black;
+
+    @include media-down(md) {
+      font-size: rem(40);
+      letter-spacing: text.ls-em(-1.0);
+    }
   }
 
   .product-pdp__sale-price,

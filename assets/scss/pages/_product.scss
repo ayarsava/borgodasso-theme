@@ -222,9 +222,6 @@ $nav-engine-bounce: cubic-bezier(0.34, 1.35, 0.64, 1);
     }
   }
 
-  &__form {
-  }
-
   &__options {
     display: grid;
     grid-template-columns: 1fr;
@@ -236,10 +233,6 @@ $nav-engine-bounce: cubic-bezier(0.34, 1.35, 0.64, 1);
 
     @include media-up(sm) {
       grid-template-columns: 1fr 1fr;
-    }
-
-    &.variations {
-      // margin-bottom: 0 !important;
     }
   }
 
@@ -666,6 +659,12 @@ $product-info-panel-duration-close: 0.95s;
 
     margin: 0 0 0.5rem;
     text-transform: none;
+
+    // text-menu sets mobile line-height to rem(2), which compiles to 2px and
+    // collapses wrapped heading lines onto each other.
+    @include media-down(md) {
+      line-height: 1.2;
+    }
   }
 
   &__text {
@@ -1078,6 +1077,7 @@ $product-info-panel-duration-close: 0.95s;
     @include media-down(md) {
       font-size: rem(28);
       margin-bottom: 1rem;
+      line-height: 1.1;
     }
   }
 
