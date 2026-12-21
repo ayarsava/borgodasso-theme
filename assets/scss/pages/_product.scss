@@ -429,6 +429,10 @@ $nav-engine-bounce: cubic-bezier(0.34, 1.35, 0.64, 1);
     display: flex;
     flex-direction: column;
     gap: 0;
+
+    @include media-down(md) {
+      gap: 8px;
+    }
   }
 
   &__info-trigger {
@@ -940,6 +944,20 @@ $product-info-panel-duration-close: 0.95s;
     // On mobile the shop-nav filter takes the category role under this title.
     @include media-down(md) {
       margin-bottom: var(--space-m);
+    }
+  }
+
+  &__title-mobile {
+    display: none;
+  }
+
+  @include media-down(md) {
+    &__title-desktop {
+      display: none;
+    }
+
+    &__title-mobile {
+      display: inline;
     }
   }
 
