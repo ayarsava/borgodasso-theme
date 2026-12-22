@@ -335,10 +335,10 @@ function borgodasso_product_formato_display( $product = null ): string {
 }
 
 /**
- * Italian storefront label for the vintage attribute on olive oil.
+ * Storefront label for the vintage attribute on olive oil.
  *
- * The WooCommerce attribute stays Annata. English keeps the existing
- * TranslatePress string, which renders as VINTAGE.
+ * The WooCommerce attribute stays Annata. Italian oil shows Raccolta.
+ * English oil shows Harvest.
  *
  * @param string          $label   Attribute label.
  * @param string          $name    Attribute name or taxonomy.
@@ -347,10 +347,6 @@ function borgodasso_product_formato_display( $product = null ): string {
  */
 function borgodasso_oil_harvest_attribute_label( $label, $name, $product ) {
 	if ( is_admin() && ! wp_doing_ajax() ) {
-		return $label;
-	}
-
-	if ( function_exists( 'borgodasso_is_english' ) && borgodasso_is_english() ) {
 		return $label;
 	}
 
@@ -374,6 +370,10 @@ function borgodasso_oil_harvest_attribute_label( $label, $name, $product ) {
 	$parent = borgodasso_product_catalog_parent( $product_obj );
 	if ( 'olio' !== borgodasso_product_shop_category_slug( $parent ) ) {
 		return $label;
+	}
+
+	if ( function_exists( 'borgodasso_is_english' ) && borgodasso_is_english() ) {
+		return 'Harvest';
 	}
 
 	return 'Raccolta';
