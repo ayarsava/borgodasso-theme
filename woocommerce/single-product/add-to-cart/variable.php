@@ -112,7 +112,7 @@ do_action( 'woocommerce_before_add_to_cart_form' );
 			<?php foreach ( $attributes as $attribute_name => $options ) : ?>
 				<?php
 				$attr_id    = sanitize_title( $attribute_name );
-				$attr_label = wc_attribute_label( $attribute_name );
+				$attr_label = wc_attribute_label( $attribute_name, $product );
 				// phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- WC variation form request args.
 				$selected = isset( $_REQUEST[ 'attribute_' . $attr_id ] )
 					? wc_clean( wp_unslash( $_REQUEST[ 'attribute_' . $attr_id ] ) )

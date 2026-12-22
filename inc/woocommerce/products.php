@@ -335,6 +335,52 @@ function borgodasso_product_formato_display( $product = null ): string {
 }
 
 /**
+ * Italian storefront label for the vintage attribute on olive oil.
+ *
+ * The WooCommerce attribute stays Annata. English keeps the existing
+ * TranslatePress string, which renders as VINTAGE.
+ *
+ * @param string          $label   Attribute label.
+ * @param string          $name    Attribute name or taxonomy.
+ * @param WC_Product|bool $product Product, or false when WooCommerce has none.
+ * @return string
+ */
+function borgodasso_oil_harvest_attribute_label( $label, $name, $product ) {
+	if ( is_admin() && ! wp_doing_ajax() ) {
+		return $label;
+	}
+
+	if ( function_exists( 'borgodasso_is_english' ) && borgodasso_is_english() ) {
+		return $label;
+	}
+
+	$slug = function_exists( 'wc_attribute_taxonomy_slug' ) ? wc_attribute_taxonomy_slug( (string) $name ) : (string) $name;
+	if ( 'annata' !== $slug && 'annata' !== strtolower( (string) $label ) ) {
+		return $label;
+	}
+
+	$product_obj = $product instanceof WC_Product ? $product : null;
+	if ( ! $product_obj && function_exists( 'is_product' ) && is_product() ) {
+		$current = wc_get_product( get_the_ID() );
+		if ( $current instanceof WC_Product ) {
+			$product_obj = $current;
+		}
+	}
+
+	if ( ! $product_obj instanceof WC_Product ) {
+		return $label;
+	}
+
+	$parent = borgodasso_product_catalog_parent( $product_obj );
+	if ( 'olio' !== borgodasso_product_shop_category_slug( $parent ) ) {
+		return $label;
+	}
+
+	return 'Raccolta';
+}
+add_filter( 'woocommerce_attribute_label', 'borgodasso_oil_harvest_attribute_label', 10, 3 );
+
+/**
  * Visible attribute rows for a simple product (label + term names).
  *
  * Single-value attributes use the same static PDP rows as a variable product
@@ -381,7 +427,7 @@ function borgodasso_product_attribute_rows( WC_Product $product ): array {
 		}
 
 		$rows[] = array(
-			'label' => wc_attribute_label( $name ),
+			'label' => wc_attribute_label( $name, $product ),
 			'value' => implode( ', ', $labels ),
 		);
 	}
