@@ -21,6 +21,11 @@ $is_front = is_front_page();
 		/* Entrance styles key off html.js. Set it before first paint so the header and hero do not show, hide, then show again. */
 		document.documentElement.classList.add('js');
 	</script>
+	<?php
+	if ( function_exists( 'borgodasso_age_gate_print_client_guard' ) ) {
+		borgodasso_age_gate_print_client_guard();
+	}
+	?>
 	<?php wp_head(); ?>
 </head>
 

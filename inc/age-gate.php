@@ -13,9 +13,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 const BORGODASSO_AGE_GATE_TEMPLATE = 'page-templates/legal-drinking-age.php';
 const BORGODASSO_AGE_GATE_COOKIE   = 'borgodasso_age_verified';
-// Cloudways Varnish ignores the age cookie and keeps serving the cached
-// "go back to the gate" redirect. This name is already on its bypass list.
-const BORGODASSO_AGE_GATE_CACHE_BYPASS_COOKIE = 'wordpress_no_cache';
+// Older visits stored this so Varnish would skip a cached gate redirect.
+// Shop and product HTML is now the same for every visitor, so the cookie
+// is cleared and the browser enforces the gate.
+const BORGODASSO_AGE_GATE_LEGACY_CACHE_BYPASS_COOKIE = 'wordpress_no_cache';
 
 /**
  * Whether the current (or given) page uses the Legal Drinking Age template.
@@ -130,10 +131,76 @@ function borgodasso_age_gate_set_verified_cookie(): void {
 	}
 
 	setcookie( BORGODASSO_AGE_GATE_COOKIE, '1', $cookie );
-	setcookie( BORGODASSO_AGE_GATE_CACHE_BYPASS_COOKIE, '1', $cookie );
+	borgodasso_age_gate_clear_legacy_cache_bypass_cookie();
 
 	$_COOKIE[ BORGODASSO_AGE_GATE_COOKIE ] = '1';
 }
+
+/**
+ * Re-issue a verified cookie so the shop guard can read it.
+ *
+ * A cookie the server accepts but document.cookie cannot see sends the shop
+ * to the gate, and the gate back to the shop.
+ */
+function borgodasso_age_gate_refresh_verified_cookie(): void {
+	if ( is_admin() || wp_doing_ajax() || wp_doing_cron() ) {
+		return;
+	}
+
+	if ( ! borgodasso_age_gate_is_verified() ) {
+		return;
+	}
+
+	borgodasso_age_gate_set_verified_cookie();
+}
+add_action( 'init', 'borgodasso_age_gate_refresh_verified_cookie', 2 );
+
+/**
+ * Drop the leftover Varnish bypass cookie from earlier age-gate visits.
+ *
+ * Google login still sets the same cookie for an hour, so that flow is left alone.
+ */
+function borgodasso_age_gate_clear_legacy_cache_bypass_cookie(): void {
+	if ( ! isset( $_COOKIE[ BORGODASSO_AGE_GATE_LEGACY_CACHE_BYPASS_COOKIE ] ) ) {
+		return;
+	}
+
+	if ( defined( 'BORGODASSO_GOOGLE_OAUTH_COOKIE' ) && isset( $_COOKIE[ BORGODASSO_GOOGLE_OAUTH_COOKIE ] ) ) {
+		return;
+	}
+
+	$path   = defined( 'COOKIEPATH' ) && COOKIEPATH ? COOKIEPATH : '/';
+	$domain = defined( 'COOKIE_DOMAIN' ) ? COOKIE_DOMAIN : '';
+	$cookie = array(
+		'expires'  => time() - YEAR_IN_SECONDS,
+		'path'     => $path,
+		'secure'   => is_ssl(),
+		'httponly' => false,
+		'samesite' => 'Lax',
+	);
+
+	if ( is_string( $domain ) && '' !== $domain ) {
+		$cookie['domain'] = $domain;
+	}
+
+	setcookie( BORGODASSO_AGE_GATE_LEGACY_CACHE_BYPASS_COOKIE, '', $cookie );
+	unset( $_COOKIE[ BORGODASSO_AGE_GATE_LEGACY_CACHE_BYPASS_COOKIE ] );
+}
+
+/**
+ * Clear the legacy bypass cookie on the next PHP response.
+ *
+ * Visitors who still carry it skip Varnish, so this runs and the following
+ * request can be served from cache.
+ */
+function borgodasso_age_gate_maybe_clear_legacy_cache_bypass(): void {
+	if ( is_admin() || wp_doing_ajax() || wp_doing_cron() ) {
+		return;
+	}
+
+	borgodasso_age_gate_clear_legacy_cache_bypass_cookie();
+}
+add_action( 'init', 'borgodasso_age_gate_maybe_clear_legacy_cache_bypass', 1 );
 
 /**
  * Whether the current request is a WooCommerce surface that requires the gate.
@@ -279,7 +346,10 @@ function borgodasso_age_gate_leave( string $url ): void {
 	echo '<!DOCTYPE html><html><head>';
 	echo '<meta charset="' . esc_attr( get_bloginfo( 'charset' ) ) . '">';
 	echo '<meta http-equiv="refresh" content="0;url=' . esc_attr( $destination ) . '">';
-	echo '</head><body><script>location.replace(' . wp_json_encode( $url ) . ');</script></body></html>';
+	echo '</head><body><script>';
+	echo borgodasso_age_gate_client_cookie_js() . ';';
+	echo 'location.replace(' . wp_json_encode( $url ) . ');';
+	echo '</script></body></html>';
 	exit;
 }
 
@@ -287,17 +357,81 @@ function borgodasso_age_gate_leave( string $url ): void {
  * Inline statement that stores the age cookie before the yes form posts.
  */
 function borgodasso_age_gate_client_cookie_js(): string {
-	$names = array(
-		BORGODASSO_AGE_GATE_COOKIE,
-		BORGODASSO_AGE_GATE_CACHE_BYPASS_COOKIE,
-	);
-	$lines = array();
+	$secure = "'+(location.protocol==='https:'?'; Secure':'')";
 
-	foreach ( $names as $name ) {
-		$lines[] = "document.cookie='{$name}=1; Path=/; Max-Age=31536000; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'')";
+	return "document.cookie='" . BORGODASSO_AGE_GATE_COOKIE . "=1; Path=/; Max-Age=31536000; SameSite=Lax" . $secure
+		. ";document.cookie='" . BORGODASSO_AGE_GATE_LEGACY_CACHE_BYPASS_COOKIE . "=; Path=/; Max-Age=0; SameSite=Lax" . $secure;
+}
+
+/**
+ * Whether this request can be served as the same HTML for verified and new visitors.
+ *
+ * Cart and checkout stay on the PHP redirect. Shop and product pages are cached.
+ */
+function borgodasso_age_gate_is_cacheable_commerce_request(): bool {
+	if ( ! function_exists( 'is_woocommerce' ) ) {
+		return false;
 	}
 
-	return implode( ';', $lines );
+	if ( function_exists( 'is_cart' ) && is_cart() ) {
+		return false;
+	}
+
+	if ( function_exists( 'is_checkout' ) && is_checkout() ) {
+		return false;
+	}
+
+	return is_woocommerce();
+}
+
+/**
+ * Send unverified browsers from a cached shop or product page to the gate.
+ *
+ * Printed in the document head so the catalog stays hidden until the cookie is read.
+ */
+function borgodasso_age_gate_print_client_guard(): void {
+	if ( ! borgodasso_age_gate_is_cacheable_commerce_request() ) {
+		return;
+	}
+
+	$gate = borgodasso_age_gate_url();
+	if ( '' === $gate ) {
+		return;
+	}
+
+	$pattern      = borgodasso_age_gate_preview_agent_pattern();
+	$agent_source = '';
+	if ( '' !== $pattern && preg_match( '/^\/(.*)\/[a-z]*$/', $pattern, $matches ) ) {
+		$agent_source = $matches[1];
+	}
+
+	$cookie = BORGODASSO_AGE_GATE_COOKIE;
+	?>
+	<style>html.age-gate-pending body{visibility:hidden}</style>
+	<script>
+		(function () {
+			var agent = <?php echo wp_json_encode( $agent_source ); ?>;
+			if (agent && new RegExp(agent, 'i').test(navigator.userAgent || '')) {
+				return;
+			}
+			var verified = false;
+			var parts = (document.cookie || '').split(';');
+			for (var i = 0; i < parts.length; i++) {
+				if (parts[i].replace(/^\s+|\s+$/g, '') === '<?php echo esc_js( $cookie ); ?>=1') {
+					verified = true;
+					break;
+				}
+			}
+			if (verified) {
+				return;
+			}
+			document.documentElement.classList.add('age-gate-pending');
+			var gate = <?php echo wp_json_encode( $gate ); ?>;
+			var join = gate.indexOf('?') === -1 ? '?' : '&';
+			location.replace(gate + join + 'redirect_to=' + encodeURIComponent(location.href));
+		})();
+	</script>
+	<?php
 }
 
 /**
@@ -391,7 +525,9 @@ function borgodasso_age_gate_is_preview_crawler(): bool {
 }
 
 /**
- * Send unverified visitors away from WooCommerce to the age-gate page.
+ * Send unverified visitors away from cart and checkout.
+ *
+ * Shop and product pages stay cacheable, so the browser guard handles those.
  */
 function borgodasso_age_gate_protect_commerce(): void {
 	if ( is_admin() || wp_doing_ajax() || wp_doing_cron() ) {
@@ -410,7 +546,11 @@ function borgodasso_age_gate_protect_commerce(): void {
 		return;
 	}
 
-	if ( ! borgodasso_age_gate_is_commerce_request() ) {
+	if ( ! function_exists( 'is_cart' ) || ! function_exists( 'is_checkout' ) ) {
+		return;
+	}
+
+	if ( ! is_cart() && ! is_checkout() ) {
 		return;
 	}
 
@@ -434,6 +574,9 @@ function borgodasso_age_gate_skip_if_verified(): void {
 		return;
 	}
 
-	borgodasso_age_gate_send_uncached_redirect( borgodasso_age_gate_requested_redirect() );
+	// Re-issue a script-readable cookie, then leave on a 200. A 302 back to
+	// the shop loops when the shop guard cannot see the verified cookie.
+	borgodasso_age_gate_set_verified_cookie();
+	borgodasso_age_gate_leave( borgodasso_age_gate_requested_redirect() );
 }
 add_action( 'template_redirect', 'borgodasso_age_gate_skip_if_verified', 2 );

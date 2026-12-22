@@ -42,7 +42,7 @@ $borgodasso_render_figure = static function ( int $image_id, string $alt, bool $
 			<?php
 			echo wp_get_attachment_image(
 				$image_id,
-				'full',
+				borgodasso_pdp_image_size( $image_id ),
 				false,
 				array(
 					'class'    => 'product-pdp__img' . ( $is_main ? ' wp-post-image' : '' ),

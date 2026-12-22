@@ -58,6 +58,8 @@ function borgodasso_setup(): void {
 	add_image_size( 'borgodasso_casa_card', 660, 988, true );
 	// Cart drawer thumbs — portrait @2x (display ~72×90).
 	add_image_size( 'borgodasso_cart_thumb', 144, 180, true );
+	// PDP featured/gallery: enough for a 55vw column on retina without the original file.
+	add_image_size( 'borgodasso_pdp', 1400, 1400, false );
 }
 add_action( 'after_setup_theme', 'borgodasso_setup' );
 

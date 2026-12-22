@@ -60,6 +60,7 @@ function borgodasso_woocommerce_product_hooks(): void {
 
 		// PDP: Aggiungi only — hide Stripe / PayPal express checkout buttons.
 		add_filter( 'wc_stripe_hide_payment_request_on_product_page', '__return_true' );
+		add_filter( 'wc_stripe_load_scripts_on_product_page_when_prbs_disabled', '__return_false' );
 		add_filter( 'woocommerce_paypal_payments_product_buttons_disabled', '__return_true' );
 	}
 }
@@ -104,6 +105,118 @@ function borgodasso_single_add_to_cart_text( string $text ): string {
 	return __( 'AGGIUNGI', 'borgodasso' );
 }
 add_filter( 'woocommerce_product_single_add_to_cart_text', 'borgodasso_single_add_to_cart_text' );
+
+/**
+ * Best available PDP image size for an attachment.
+ *
+ * Prefers the theme size, then WordPress large, then the original file.
+ *
+ * @param int $attachment_id Attachment ID.
+ */
+function borgodasso_pdp_image_size( int $attachment_id ): string {
+	if ( $attachment_id <= 0 ) {
+		return 'large';
+	}
+
+	$meta = wp_get_attachment_metadata( $attachment_id );
+	if ( ! is_array( $meta ) || empty( $meta['sizes'] ) || ! is_array( $meta['sizes'] ) ) {
+		return 'full';
+	}
+
+	foreach ( array( 'borgodasso_pdp', 'large' ) as $size ) {
+		if ( ! empty( $meta['sizes'][ $size ]['file'] ) ) {
+			return $size;
+		}
+	}
+
+	return 'full';
+}
+
+/**
+ * Keep product-page srcset from offering the original upload.
+ *
+ * Retina screens otherwise pick the full file even when a large crop exists.
+ *
+ * @param array<int, array<string, mixed>>|false $sources       Srcset candidates.
+ * @param int[]                                  $size_array    Requested size.
+ * @param string                                 $image_src     Image URL.
+ * @param array<string, mixed>                   $image_meta    Attachment metadata.
+ * @param int                                    $attachment_id Attachment ID.
+ * @return array<int, array<string, mixed>>|false
+ */
+function borgodasso_limit_product_image_srcset( $sources, $size_array, $image_src, $image_meta, $attachment_id ) {
+	unset( $size_array, $image_src, $attachment_id );
+
+	if ( ! is_array( $sources ) || ! function_exists( 'is_product' ) || ! is_product() ) {
+		return $sources;
+	}
+
+	$filtered = $sources;
+
+	foreach ( $filtered as $width => $source ) {
+		if ( (int) $width > 1400 ) {
+			unset( $filtered[ $width ] );
+		}
+	}
+
+	$full_width = is_array( $image_meta ) && isset( $image_meta['width'] ) ? (int) $image_meta['width'] : 0;
+	if ( $full_width > 0 && isset( $filtered[ $full_width ] ) ) {
+		$without_full = $filtered;
+		unset( $without_full[ $full_width ] );
+		if ( array() !== $without_full ) {
+			$filtered = $without_full;
+		}
+	}
+
+	return array() !== $filtered ? $filtered : $sources;
+}
+add_filter( 'wp_calculate_image_srcset', 'borgodasso_limit_product_image_srcset', 10, 5 );
+
+/**
+ * Drop Stripe and PayPal assets on the product page.
+ *
+ * Express buttons are already hidden, and checkout still loads both SDKs.
+ * Stripe enqueues from wp_footer, so this also runs just before footer print.
+ */
+function borgodasso_dequeue_product_payment_assets(): void {
+	if ( ! function_exists( 'is_product' ) || ! is_product() ) {
+		return;
+	}
+
+	$styles  = wp_styles();
+	$scripts = wp_scripts();
+
+	if ( $styles instanceof WP_Styles ) {
+		foreach ( (array) $styles->queue as $handle ) {
+			if ( borgodasso_is_product_payment_asset_handle( (string) $handle ) ) {
+				wp_dequeue_style( (string) $handle );
+			}
+		}
+	}
+
+	if ( $scripts instanceof WP_Scripts ) {
+		foreach ( (array) $scripts->queue as $handle ) {
+			if ( borgodasso_is_product_payment_asset_handle( (string) $handle ) ) {
+				wp_dequeue_script( (string) $handle );
+			}
+		}
+	}
+}
+add_action( 'wp_enqueue_scripts', 'borgodasso_dequeue_product_payment_assets', 100 );
+add_action( 'wp_print_footer_scripts', 'borgodasso_dequeue_product_payment_assets', 1 );
+
+/**
+ * Whether a registered asset belongs to Stripe or PayPal Payments.
+ *
+ * @param string $handle Style or script handle.
+ */
+function borgodasso_is_product_payment_asset_handle( string $handle ): bool {
+	$handle = strtolower( $handle );
+
+	return str_contains( $handle, 'stripe' )
+		|| str_contains( $handle, 'ppcp' )
+		|| str_contains( $handle, 'paypal' );
+}
 
 /**
  * Hide stock HTML on the PDP (availability still enforced at add-to-cart).
@@ -890,23 +1003,41 @@ function borgodasso_product_shop_category_slug( WC_Product $product ): string {
  * @return array<int, WC_Product>
  */
 function borgodasso_get_catalog_products(): array {
-	$ordered  = array();
+	$ordered = array();
+
+	foreach ( borgodasso_get_catalog_product_ids() as $product_id ) {
+		$product = wc_get_product( $product_id );
+		if ( $product instanceof WC_Product && $product->is_visible() ) {
+			$ordered[] = $product;
+		}
+	}
+
+	return $ordered;
+}
+
+/**
+ * Cached catalog product IDs in shop order.
+ *
+ * @return int[]
+ */
+function borgodasso_get_catalog_product_ids(): array {
+	$cached = get_transient( 'borgodasso_catalog_product_ids' );
+	if ( is_array( $cached ) ) {
+		return array_values( array_filter( array_map( 'intval', $cached ) ) );
+	}
+
+	$ids      = array();
 	$seen_ids = array();
 
-	$append_products = static function ( array $product_ids ) use ( &$ordered, &$seen_ids ): void {
+	$append_ids = static function ( array $product_ids ) use ( &$ids, &$seen_ids ): void {
 		foreach ( $product_ids as $product_id ) {
 			$product_id = (int) $product_id;
-			if ( isset( $seen_ids[ $product_id ] ) ) {
-				continue;
-			}
-
-			$product = wc_get_product( $product_id );
-			if ( ! $product instanceof WC_Product || ! $product->is_visible() ) {
+			if ( $product_id <= 0 || isset( $seen_ids[ $product_id ] ) ) {
 				continue;
 			}
 
 			$seen_ids[ $product_id ] = true;
-			$ordered[]               = $product;
+			$ids[]                   = $product_id;
 		}
 	};
 
@@ -922,7 +1053,7 @@ function borgodasso_get_catalog_products(): array {
 				),
 				'fields'                 => 'ids',
 				'no_found_rows'          => true,
-				'update_post_meta_cache' => true,
+				'update_post_meta_cache' => false,
 				'update_post_term_cache' => false,
 				'tax_query'              => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 					array(
@@ -934,7 +1065,7 @@ function borgodasso_get_catalog_products(): array {
 			)
 		);
 
-		$append_products( $query->posts );
+		$append_ids( $query->posts );
 	}
 
 	$remaining = new WP_Query(
@@ -948,15 +1079,57 @@ function borgodasso_get_catalog_products(): array {
 			),
 			'fields'                 => 'ids',
 			'no_found_rows'          => true,
-			'update_post_meta_cache' => true,
+			'update_post_meta_cache' => false,
 			'update_post_term_cache' => false,
 			'post__not_in'           => array_keys( $seen_ids ), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in
 		)
 	);
 
-	$append_products( $remaining->posts );
+	$append_ids( $remaining->posts );
+	set_transient( 'borgodasso_catalog_product_ids', $ids, 12 * HOUR_IN_SECONDS );
 
-	return $ordered;
+	return $ids;
+}
+
+/**
+ * Drop the catalog ID cache after product edits.
+ *
+ * @param int $post_id Product or variation ID.
+ */
+function borgodasso_flush_catalog_product_ids( int $post_id = 0 ): void {
+	if ( $post_id > 0 ) {
+		$post_type = get_post_type( $post_id );
+		if ( ! in_array( $post_type, array( 'product', 'product_variation' ), true ) ) {
+			return;
+		}
+	}
+
+	delete_transient( 'borgodasso_catalog_product_ids' );
+}
+add_action( 'save_post_product', 'borgodasso_flush_catalog_product_ids' );
+add_action( 'save_post_product_variation', 'borgodasso_flush_catalog_product_ids' );
+add_action( 'woocommerce_update_product', 'borgodasso_flush_catalog_product_ids' );
+add_action( 'woocommerce_product_set_stock', 'borgodasso_flush_catalog_product_ids_on_stock' );
+add_action( 'before_delete_post', 'borgodasso_flush_catalog_product_ids' );
+add_action( 'acf/save_post', 'borgodasso_flush_catalog_product_ids_on_acf', 20 );
+
+/**
+ * Flush catalog IDs when ACF saves a product.
+ *
+ * @param int|string $post_id Post ID from ACF.
+ */
+function borgodasso_flush_catalog_product_ids_on_acf( $post_id ): void {
+	borgodasso_flush_catalog_product_ids( (int) $post_id );
+}
+
+/**
+ * Flush catalog IDs after WooCommerce updates stock.
+ *
+ * @param WC_Product|mixed $product Product whose stock changed.
+ */
+function borgodasso_flush_catalog_product_ids_on_stock( $product ): void {
+	$product_id = $product instanceof WC_Product ? $product->get_id() : 0;
+	borgodasso_flush_catalog_product_ids( $product_id );
 }
 
 /**
