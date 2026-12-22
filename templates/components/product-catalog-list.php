@@ -65,6 +65,7 @@ if ( array() === $products ) {
 				<span class="<?php echo esc_attr( $media_class ); ?>">
 					<?php if ( $image_id ) : ?>
 						<?php
+						$blur_open = borgodasso_blur_up_open( $image_id );
 						echo wp_get_attachment_image(
 							$image_id,
 							'large',
@@ -77,6 +78,7 @@ if ( array() === $products ) {
 								'sizes'    => '(min-width: 1024px) 25vw, 50vw',
 							)
 						);
+						borgodasso_blur_up_close( $blur_open );
 						?>
 					<?php else : ?>
 						<img
@@ -90,6 +92,7 @@ if ( array() === $products ) {
 
 					<?php if ( $hover_id > 0 ) : ?>
 						<?php
+						$hover_blur = borgodasso_blur_up_open( $hover_id );
 						echo wp_get_attachment_image(
 							$hover_id,
 							'large',
@@ -103,6 +106,7 @@ if ( array() === $products ) {
 								'sizes'       => '(min-width: 1024px) 25vw, 50vw',
 							)
 						);
+						borgodasso_blur_up_close( $hover_blur );
 						?>
 					<?php endif; ?>
 				</span>

@@ -40,6 +40,7 @@ $borgodasso_render_figure = static function ( int $image_id, string $alt, bool $
 	<figure class="product-pdp__figure">
 		<?php if ( $image_id > 0 ) : ?>
 			<?php
+			$blur_open = borgodasso_blur_up_open( $image_id );
 			echo wp_get_attachment_image(
 				$image_id,
 				borgodasso_pdp_image_size( $image_id ),
@@ -52,6 +53,7 @@ $borgodasso_render_figure = static function ( int $image_id, string $alt, bool $
 					'sizes'    => '(min-width: 1024px) 55vw, 100vw',
 				)
 			);
+			borgodasso_blur_up_close( $blur_open );
 			?>
 		<?php else : ?>
 			<img

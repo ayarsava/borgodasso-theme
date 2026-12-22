@@ -1007,6 +1007,20 @@ $product-info-panel-duration-close: 0.95s;
     background-color: #cfc6b8;
   }
 
+  // Hover image sits above the primary shot, including its blur-up wrapper.
+  &__media--swap > :last-child {
+    position: absolute;
+    inset: 0;
+  }
+
+  &__media--swap > .blur-up:last-child {
+    opacity: 0;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+
   &__img {
     display: block;
     width: 100%;
@@ -1019,6 +1033,15 @@ $product-info-panel-duration-close: 0.95s;
       transition:
         opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
         transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    // Blur-up sets `transition: opacity`, which would otherwise drop the hover zoom.
+    html.js .blur-up > & {
+      @media (prefers-reduced-motion: no-preference) {
+        transition:
+          opacity 0.7s ease,
+          transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      }
     }
 
     &--swap {
@@ -1049,10 +1072,15 @@ $product-info-panel-duration-close: 0.95s;
           opacity: 1;
           transform: scale(1);
         }
+
+        .product-card__media--swap > .blur-up:last-child {
+          opacity: 1;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .product-card__img--swap {
+        .product-card__img--swap,
+        .product-card__media--swap > .blur-up:last-child {
           opacity: 1;
         }
       }
