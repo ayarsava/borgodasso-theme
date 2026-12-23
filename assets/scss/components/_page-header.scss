@@ -120,7 +120,6 @@ $page-header-hero-scroll-gap: rem(36);
     overflow-y: auto;
     background-color: $color-background;
     margin: auto;
-    max-width: var(--container-4xl);
 
     @include media-up(lg) {
       .page-header:not(.page-header--text) & {
@@ -133,7 +132,8 @@ $page-header-hero-scroll-gap: rem(36);
     .page-header--text & {
       align-items: center;
       gap: var(--space-m);
-      max-width: var(--site-max-width);
+//    max-width: var(--site-max-width);
+      max-width: var(--container-3xl);
       margin-inline: auto;
       padding-top: calc($page-header-text-padding-desktop * 1.3);
       padding-bottom: calc($page-header-text-padding-desktop / 1.75);
