@@ -120,6 +120,7 @@ $page-header-hero-scroll-gap: rem(36);
     overflow-y: auto;
     background-color: $color-background;
     margin: auto;
+    max-width: var(--container-4xl);
 
     @include media-up(lg) {
       .page-header:not(.page-header--text) & {
